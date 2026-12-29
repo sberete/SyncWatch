@@ -27,10 +27,16 @@ Key features:
 - Watch rooms with a real-time chat (WebSocket), synchronized playback
   (play/pause/seek shared across a room, clock sync and drift
   correction), and automatic cleanup when a room empties
-- French, English and Spanish, fully translated including both legal
-  pages
+- French and English, fully translated including both legal pages (the
+  42 submission on `main` also ships Spanish, see the note below)
 - Privacy Policy and Terms of Service pages
 - The whole site served over HTTPS behind an nginx reverse proxy
+
+> **Note on this branch**: `deploy-prod` is the version that goes online. It is
+> `main` plus the production fixes (Caddy for real HTTPS, the site's own public
+> URL instead of `localhost`, the visitor's real IP behind the proxy, a signup
+> rate limit) and minus the Spanish locale: French and English only. The 42
+> submission, with its three languages and 14 points, stays on `main`.
 
 See "Modules" below for the exact, verified state of every claimed
 module.
@@ -284,10 +290,10 @@ Contributions").
 | Playback | MP4 and HLS playback in-browser (hls.js), no server-side transcoding |
 | Watch rooms | Create or join a room, WebSocket connection, live member list, synchronized playback (play/pause/seek, clock sync, drift correction, ownership transfer) |
 | Chat | Real-time messages in a room, persisted history with pagination |
-| Multi-language | French (default), English, Spanish — switcher in the navbar, full coverage including legal pages |
+| Multi-language | French (default) and English — switcher in the navbar, full coverage including legal pages (Spanish on `main`) |
 | Privacy Policy / Terms of Service | Accessible from the footer on every page |
 | HTTPS | Entire site served over TLS through an nginx reverse proxy |
-| Status page | Public `/status` page polling `GET /api/health` (a real `SELECT 1` against Postgres, not a static "ok"), with a manual retry button, translated in all 3 languages |
+| Status page | Public `/status` page polling `GET /api/health` (a real `SELECT 1` against Postgres, not a static "ok"), with a manual retry button, translated in both languages |
 
 ## Modules
 
@@ -307,7 +313,7 @@ this table is kept honest rather than aspirational.
 | Notification system | Web, Minor | 1 | **Done** — persistent notifications (friend requests/accepts/removals, a friend starting a session, room ownership transfer), surfaced via a navbar bell with an unread count, fetched by polling (the WebSocket connection is scoped to a room, not global to the app) |
 | Support for additional browsers | Accessibility, Minor | 1 | **Done** — replaces the ORM module (dropped, see "Technical Stack"). A latent crash on browsers without `BroadcastChannel` support was fixed in the OAuth popup flow. Systematic pass run on real Firefox and Safari (signup/login, OAuth popup, search/filters, avatar upload with progress bar, joining a room by code, chat, and playback sync including mid-session join) — see `docs/browser-testing.md` for the filled-in grid |
 | Advanced search | Web, Minor | 1 | **Done** — filter by source, sort by title/year/duration, and client-side pagination (12 results per page) on the search page |
-| Support for multiple languages | Accessibility, Minor | 1 | **Done** — French (default), English and Spanish (3 complete translations, meeting the subject's minimum), via vue-i18n; a switcher in the navbar, the choice persisted in `localStorage`, and the `lang` attribute kept in sync. Covers the whole app including both legal pages, not just a partial pass. Replaces 2FA (dropped as a module choice) |
+| Support for multiple languages | Accessibility, Minor | 1 | **Done** — French (default) and English on this branch, via vue-i18n; a switcher in the navbar, the choice persisted in `localStorage`, and the `lang` attribute kept in sync. Covers the whole app including both legal pages, not just a partial pass. The 42 submission (`main`) also ships Spanish, meeting the subject's minimum of three languages; this deployment branch drops it. Replaces 2FA (dropped as a module choice) |
 
 All 14 mandatory points are implemented and verified, including the
 manual Firefox/Safari pass for "Support for additional browsers" (see
@@ -412,8 +418,8 @@ Breakdown by area, per contributor (see "Team Information").
   polling-based delivery on the frontend (no global WebSocket in this
   app), and the navbar bell UI.
 - **Internationalization**: the vue-i18n setup (`frontend/src/i18n.js`),
-  French/English/Spanish translation of the entire app including both
-  legal pages, and the locale switcher.
+  French/English translation of the entire app including both legal
+  pages (Spanish on `main`), and the locale switcher.
 - **Search**: filter by source, sort, and client-side pagination on top
   of the existing catalogue aggregator.
 - **Styling**: the hand-written design system (CSS custom properties,
