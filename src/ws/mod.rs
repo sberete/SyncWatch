@@ -11,6 +11,7 @@ use axum::routing::get;
 use axum::Router;
 use sqlx::PgPool;
 
+pub use protocol::{ServerMessage, UserRef};
 pub use registry::RoomRegistry;
 
 // State specific to this sub-router: the pool (for the handler's DB

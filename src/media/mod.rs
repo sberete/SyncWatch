@@ -32,6 +32,34 @@ pub fn router()
         .route("/{provider}/{id}", get(handlers::details))
 }
 
+// The search itself, callable outside the HTTP handler: the bot needs it
+// to check that the films it proposes really exist. `only` restricts the
+// search to one source (the themed rows on the home page), `None` queries
+// both. A source that is down is logged and skipped, never fatal.
+pub async fn search_catalogue(client: &MediaClient, query: &str, only: Option<ProviderId>)
+    -> Vec<MediaItem>
+{
+    let wants = |provider| only.is_none_or(|wanted| wanted == provider);
+
+    let (archive_res, peertube_res) = tokio::join!(
+        async {
+            if wants(ProviderId::Archive) { archive::search(client, query).await } else { Ok(Vec::new()) }
+        },
+        async {
+            if wants(ProviderId::Peertube) { peertube::search(client, query).await } else { Ok(Vec::new()) }
+        },
+    );
+
+    let mut items = Vec::new();
+    for (provider, result) in [(ProviderId::Archive, archive_res), (ProviderId::Peertube, peertube_res)] {
+        match result {
+            Ok(found) => items.extend(found),
+            Err(err) => log::warn!("media search failed for {provider:?}: {err}"),
+        }
+    }
+    items
+}
+
 // Same validation rule as GET /media/{provider}/{id}, exposed for other
 // modules (ws: playback.set_media) that also receive a provider/id pair
 // from the client and must validate it before use.
@@ -65,12 +93,12 @@ impl ProviderId {
 // A single search result, the same shape regardless of the source.
 #[derive(Serialize)]
 pub struct MediaItem {
-    provider: ProviderId,
-    id: String,
-    title: String,
-    year: Option<i32>,
-    thumbnail: Option<String>,
-    duration_seconds: Option<u64>,
+    pub(crate) provider: ProviderId,
+    pub(crate) id: String,
+    pub(crate) title: String,
+    pub(crate) year: Option<i32>,
+    pub(crate) thumbnail: Option<String>,
+    pub(crate) duration_seconds: Option<u64>,
 }
 
 // Full detail sheet for one video: what the playback page displays.

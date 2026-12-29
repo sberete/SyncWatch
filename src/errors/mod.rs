@@ -18,6 +18,9 @@ pub enum ApiError {
     // An external source (Archive, PeerTube...) failed: not our bug.
     BadGateway(String),
     TooManyRequests(String),
+    // A feature that is switched off because it is not configured (no API
+    // key, for instance): the client gets a code it can translate.
+    Unavailable(String),
 }
 
 #[derive(Serialize)]
@@ -37,6 +40,7 @@ impl ApiError {
             ApiError::Internal => StatusCode::INTERNAL_SERVER_ERROR,
             ApiError::BadGateway(_) => StatusCode::BAD_GATEWAY,
             ApiError::TooManyRequests(_) => StatusCode::TOO_MANY_REQUESTS,
+            ApiError::Unavailable(_) => StatusCode::SERVICE_UNAVAILABLE,
         }
     }
 
@@ -52,6 +56,7 @@ impl ApiError {
             ApiError::Internal => "internal server error".to_string(),
             ApiError::BadGateway(msg) => msg.clone(),
             ApiError::TooManyRequests(msg) => msg.clone(),
+            ApiError::Unavailable(msg) => msg.clone(),
         }
     }
 }

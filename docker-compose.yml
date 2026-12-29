@@ -149,6 +149,9 @@ services:
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
       GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
+      # Film bot: empty key = bot answers "not configured".
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-helium}
     # No published port: the browser only talks to nginx (HTTPS), never
     # directly to the backend. Only the internal Docker network can reach it.
     volumes:

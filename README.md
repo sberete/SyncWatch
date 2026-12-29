@@ -24,6 +24,8 @@ Key features:
   filtering/sorting/pagination, and playback (MP4 and HLS)
 - A hybrid (content + collaborative) recommendation system based on
   watch history
+- A film bot ("CinéBot"): say what you feel like on the home page or in a
+  watch room, it answers with three films from the catalogue and why
 - Watch rooms with a real-time chat (WebSocket), synchronized playback
   (play/pause/seek shared across a room, clock sync and drift
   correction), and automatic cleanup when a room empties
@@ -60,7 +62,8 @@ cp .env.example .env
 Fill in `.env` with real values. At minimum, `POSTGRES_PASSWORD` should be
 changed from the example. `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` and
 `GITHUB_CLIENT_ID`/`GITHUB_CLIENT_SECRET` are optional — the OAuth buttons
-stay visible but inactive without them. See the comments in `.env.example`
+stay visible but inactive without them. `GEMINI_API_KEY` is optional too: it
+only switches on the film bot (see "Film bot" below). See the comments in `.env.example`
 for where to obtain each value.
 
 ### Run everything in Docker (single command)
@@ -293,7 +296,28 @@ Contributions").
 | Multi-language | French (default) and English — switcher in the navbar, full coverage including legal pages (Spanish on `main`) |
 | Privacy Policy / Terms of Service | Accessible from the footer on every page |
 | HTTPS | Entire site served over TLS through an nginx reverse proxy |
+| Film bot (CinéBot) | A floating robot on the home page and in watch rooms: wishes in, three films from the real catalogue out, with a one-line reason each (Gemini + catalogue check, capped and keyless-safe) |
 | Status page | Public `/status` page polling `GET /api/health` (a real `SELECT 1` against Postgres, not a static "ok"), with a manual retry button, translated in both languages |
+
+### Film bot (CinéBot)
+
+One engine, two entry points: a card on the home page (one person asks) and
+a button above the room chat (the group asks; the answer is also posted in
+the chat by a `cinebot` service account).
+
+How it works, in three steps:
+
+1. the wishes go to Gemini, which proposes six titles with a one-line reason
+   each — the model is only allowed to *propose*;
+2. every title is searched in the real catalogue (Internet Archive and
+   PeerTube) and kept only if it is actually there, so the bot can never
+   invent a film the site cannot play;
+3. the first three matches are returned with the model's reason.
+
+Caps: 5 requests per minute per user, 150 per day for the whole site.
+Without `GEMINI_API_KEY` the bot stays visible and answers "not configured";
+the rest of the site is unaffected. The key stays server-side and is sent in
+a header, never in a URL. Code: `src/bot/` (`engine`, `gemini`, `handlers`).
 
 ## Modules
 

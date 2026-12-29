@@ -232,6 +232,24 @@ export function markAllNotificationsRead(token) {
   })
 }
 
+// Asks the film bot for three films from the catalogue (home page).
+export function askBot(token, wishes, locale) {
+  return request('/bot/suggest', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ wishes, locale }),
+  })
+}
+
+// Same request inside a watch room: the answer is also posted in the room chat.
+export function askRoomBot(token, code, wishes, locale) {
+  return request(`/bot/rooms/${code}/suggest`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ wishes, locale }),
+  })
+}
+
 // Fetches the personalized "recommended for you" list.
 export function getRecommendations(token) {
   return request('/recommendations', {

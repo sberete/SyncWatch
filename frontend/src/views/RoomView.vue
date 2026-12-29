@@ -5,14 +5,14 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import VideoPlayer from '../components/VideoPlayer.vue'
-import { BASE_URL, getMediaDetails, getRoom, listRoomMessages, searchMedia } from '../services/api'
+import { BASE_URL, askRoomBot, getMediaDetails, getRoom, listRoomMessages, searchMedia } from '../services/api'
 import { useAuth } from '../services/auth'
 import { useCurrentUser } from '../services/currentUser'
 import { PROVIDER_LABELS, avatarSrc } from '../services/format'
 import { createPlaybackSync } from '../services/playbackSync'
 import { createRoomSocket } from '../services/roomSocket'
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const { token } = useAuth()
@@ -160,6 +160,44 @@ onBeforeUnmount(() => {
   socket.close()
 })
 
+// --- Film bot (any member can ask; the answer lands in the chat) ---
+const botOpen = ref(false)
+const botWishes = ref('')
+const botPicks = ref([])
+const botLoading = ref(false)
+const botError = ref('')
+
+// Asks the bot for three films matching the room's mood. The answer also
+// arrives as a chat message (broadcast by the backend), so everyone sees it.
+async function askBotInRoom() {
+  const text = botWishes.value.trim()
+  if (!text || botLoading.value) return
+
+  botLoading.value = true
+  botError.value = ''
+  try {
+    const answer = await askRoomBot(token.value, roomCode.value, text, locale.value)
+    botPicks.value = answer.picks
+    botWishes.value = ''
+    botOpen.value = false
+  } catch (err) {
+    const keys = {
+      bot_not_configured: 'bot.disabled',
+      bot_rate_limited: 'bot.rateLimited',
+      bot_no_match: 'bot.noMatch',
+      not_in_room: 'bot.notInRoom',
+    }
+    botError.value = keys[err.message] ? t(keys[err.message]) : t('bot.error')
+  } finally {
+    botLoading.value = false
+  }
+}
+
+// Puts one of the bot's picks on screen for the whole room (owner only).
+function playPick(pick) {
+  socket.send('playback.set_media', { provider: pick.provider, id: pick.id })
+}
+
 // Sends the composer's current message.
 function handleSend() {
   const content = newMessage.value.trim()
@@ -280,6 +318,37 @@ function leaveToLobby() {
             <p v-for="msg in allMessages" :key="msg.id" class="message">
               <strong>{{ msg.sender.username }}</strong> {{ msg.content }}
             </p>
+          </div>
+
+          <div class="bot-box">
+            <button v-if="!botOpen" class="btn btn-ghost btn-sm" @click="botOpen = true">
+              🎬 {{ t('bot.roomButton') }}
+            </button>
+            <form v-else class="bot-form" @submit.prevent="askBotInRoom">
+              <input
+                v-model="botWishes"
+                class="input"
+                type="text"
+                maxlength="300"
+                :placeholder="t('bot.roomPlaceholder')"
+                :disabled="botLoading"
+              />
+              <button type="submit" class="btn btn-primary btn-sm" :disabled="botLoading">
+                {{ botLoading ? t('bot.thinking') : t('bot.ask') }}
+              </button>
+            </form>
+            <p v-if="botError" class="msg-error">{{ botError }}</p>
+            <ul v-if="botPicks.length" class="bot-picks">
+              <li v-for="pick in botPicks" :key="`${pick.provider}:${pick.id}`">
+                <span class="bot-pick-title">
+                  {{ pick.title }}<template v-if="pick.year"> ({{ pick.year }})</template>
+                </span>
+                <span class="bot-pick-why">{{ pick.why }}</span>
+                <button v-if="isOwner" class="btn btn-ghost btn-sm" @click="playPick(pick)">
+                  {{ t('bot.play') }}
+                </button>
+              </li>
+            </ul>
           </div>
 
           <form class="composer" @submit.prevent="handleSend">
@@ -517,6 +586,52 @@ function leaveToLobby() {
 .composer {
   display: flex;
   gap: 0.5rem;
+}
+
+/* Film bot: a small bar above the composer, and the answer it returned. */
+.bot-box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--border);
+}
+
+.bot-form {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.bot-form .input {
+  flex: 1;
+}
+
+.bot-picks {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.bot-picks li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.4rem;
+  font-size: 0.85rem;
+}
+
+.bot-pick-title {
+  color: var(--text-h);
+  font-weight: 600;
+}
+
+.bot-pick-why {
+  flex: 1 1 100%;
+  color: var(--text);
+  opacity: 0.85;
 }
 
 @media (max-width: 900px) {

@@ -10,6 +10,7 @@ use tower_http::cors::{Any, CorsLayer};
 use tower_http::services::ServeDir;
 
 use crate::auth::{LoginRateLimiter, OAuthConfig};
+use crate::bot::BotState;
 use crate::config::Config;
 use crate::db;
 use crate::media::MediaClient;
@@ -39,6 +40,7 @@ pub async fn run() -> std::io::Result<()>
     log::info!("Starting server on 0.0.0.0:{}", config.port);
 
     let rooms = RoomRegistry::new();
+    let media = MediaClient::new(&config.peertube_url);
     let frontend_origins = config.frontend_origins();
 
     // Same origins as the WebSocket's Origin check (config::
@@ -53,10 +55,11 @@ pub async fn run() -> std::io::Result<()>
         .allow_methods(Any)
         .allow_headers([AUTHORIZATION, CONTENT_TYPE]);
 
-    let app = routes::router(pool.clone(), rooms, frontend_origins)
+    let app = routes::router(pool.clone(), rooms.clone(), frontend_origins)
         .nest_service("/uploads", ServeDir::new("uploads"))
         .route_layer(axum::middleware::from_fn(monitoring::track))
-        .layer(Extension(MediaClient::new(&config.peertube_url)))
+        .layer(Extension(media.clone()))
+        .layer(Extension(BotState::new(&config, rooms, media)))
         .layer(Extension(OAuthConfig::new(&config)))
         .layer(Extension(LoginRateLimiter::new()))
         .layer(cors)

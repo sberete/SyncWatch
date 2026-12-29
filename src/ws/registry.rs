@@ -138,6 +138,19 @@ impl RoomRegistry {
         LeaveOutcome { room_is_empty, notify_remaining, new_owner_id }
     }
 
+    // True if this user is currently connected in that room. The bot
+    // writes to a room over REST rather than through the socket, so it has
+    // to ask the registry instead of relying on `current_room`.
+    pub fn is_member(&self, room_id: i64, user_id: i64)
+        -> bool
+    {
+        self.rooms
+            .lock()
+            .unwrap()
+            .get(&room_id)
+            .is_some_and(|room| room.members.contains_key(&user_id))
+    }
+
     // Returns the outgoing channels for every current member of a room.
     pub fn members_tx(&self, room_id: i64)
         -> Vec<OutgoingTx>

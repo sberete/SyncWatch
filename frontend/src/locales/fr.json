@@ -257,6 +257,7 @@
         "oauth": { "label": "Connexion via Google ou GitHub", "text": "identifiant de compte externe et adresse email vérifiée par le fournisseur, utilisés uniquement pour créer ou relier votre compte SyncWatch." },
         "social": { "label": "Réseau social", "text": "votre liste d'amis, les demandes d'ami envoyées ou reçues, votre statut en ligne." },
         "rooms": { "label": "Salons de visionnage", "text": "les salons que vous créez ou rejoignez, et les messages de chat que vous y envoyez (conservés pour afficher l'historique de la salle)." },
+        "aiBot": { "label": "Bot de recommandation", "text": "les envies de films que vous lui écrivez, envoyées à Google (Gemini) pour obtenir des propositions. Rien d'autre ne part : ni votre compte, ni votre historique de visionnage." },
         "technical": { "label": "Technique", "text": "un jeton de session (haché en base, jamais stocké en clair), et les journaux techniques standard du serveur (adresse IP, horodatage des requêtes) à des fins de sécurité." }
       }
     },
@@ -306,6 +307,21 @@
         }
       }
     }
+  },
+  "bot": {
+    "title": "Le bot cinéma",
+    "subtitle": "Dis-lui l'envie du moment, il te propose trois films du catalogue, avec la raison.",
+    "placeholder": "Un film drôle des années 30, un documentaire sur la mer...",
+    "ask": "Proposer 3 films",
+    "thinking": "Je cherche...",
+    "play": "Lancer",
+    "roomButton": "Demander au bot",
+    "roomPlaceholder": "Ce soir on veut : un film court, de la SF, une comédie...",
+    "disabled": "Le bot n'est pas encore configuré (clé Gemini absente).",
+    "rateLimited": "Trop de demandes d'un coup, réessaie dans une minute.",
+    "noMatch": "Rien trouvé dans le catalogue pour cette envie, essaie avec d'autres mots.",
+    "notInRoom": "Rejoins le salon avant d'appeler le bot.",
+    "error": "Le bot n'a pas pu répondre, réessaie dans un instant."
   },
   "footer": {
     "tagline": "SyncWatch · projet pédagogique · contenus du domaine public et sous licence libre",

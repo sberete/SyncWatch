@@ -24,6 +24,7 @@ const { t } = useI18n()
           <li><strong>{{ t('legal.privacy.dataItems.oauth.label') }}</strong> : {{ t('legal.privacy.dataItems.oauth.text') }}</li>
           <li><strong>{{ t('legal.privacy.dataItems.social.label') }}</strong> : {{ t('legal.privacy.dataItems.social.text') }}</li>
           <li><strong>{{ t('legal.privacy.dataItems.rooms.label') }}</strong> : {{ t('legal.privacy.dataItems.rooms.text') }}</li>
+          <li><strong>{{ t('legal.privacy.dataItems.aiBot.label') }}</strong> : {{ t('legal.privacy.dataItems.aiBot.text') }}</li>
           <li><strong>{{ t('legal.privacy.dataItems.technical.label') }}</strong> : {{ t('legal.privacy.dataItems.technical.text') }}</li>
         </ul>
       </section>

@@ -19,6 +19,11 @@ pub struct Config {
     pub google_client_secret: Option<String>,
     pub github_client_id: Option<String>,
     pub github_client_secret: Option<String>,
+    // Film bot (see `bot`): the Gemini API key stays optional, so the site
+    // runs fine without it - the bot then answers "not configured".
+    pub gemini_api_key: Option<String>,
+    // Model id, overridable so a future rename doesn't need a code change.
+    pub gemini_model: String,
 }
 
 impl Config {
@@ -67,6 +72,11 @@ impl Config {
             google_client_secret: optional_env("GOOGLE_CLIENT_SECRET"),
             github_client_id: optional_env("GITHUB_CLIENT_ID"),
             github_client_secret: optional_env("GITHUB_CLIENT_SECRET"),
+            gemini_api_key: optional_env("GEMINI_API_KEY"),
+            gemini_model: std::env::var("GEMINI_MODEL")
+                .ok()
+                .filter(|value| !value.trim().is_empty())
+                .unwrap_or_else(|| "gemini-helium".to_string()),
         }
     }
 }

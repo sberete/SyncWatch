@@ -37,25 +37,7 @@ pub async fn search(_auth: AuthUser, Extension(client): Extension<MediaClient>, 
         )));
     }
 
-    let wants = |provider| params.provider.is_none_or(|only| only == provider);
-
-    let (archive_res, peertube_res) = tokio::join!(
-        async {
-            if wants(ProviderId::Archive) { archive::search(&client, query).await } else { Ok(Vec::new()) }
-        },
-        async {
-            if wants(ProviderId::Peertube) { peertube::search(&client, query).await } else { Ok(Vec::new()) }
-        },
-    );
-
-    let mut items = Vec::new();
-    for (provider, result) in [(ProviderId::Archive, archive_res), (ProviderId::Peertube, peertube_res)] {
-        match result {
-            Ok(found) => items.extend(found),
-            Err(err) => log::warn!("media search failed for {provider:?}: {err}"),
-        }
-    }
-
+    let items = super::search_catalogue(&client, query, params.provider).await;
     Ok(Json(items))
 }
 

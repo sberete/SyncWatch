@@ -3,6 +3,7 @@
 // and the business modules (auth, rooms, ws, media, ...).
 
 mod auth;
+mod bot;
 mod config;
 mod db;
 mod errors;
