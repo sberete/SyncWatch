@@ -41,12 +41,25 @@ struct UserCredentials {
 // check, an over-long username would surface as a generic Postgres error
 // (500) instead of a 400, since it's not a uniqueness violation.
 const USERNAME_MAX_LEN: usize = 32;
+// High enough for tests/test_concurrency.py (14 signups in one run).
+const MAX_SIGNUPS_PER_MINUTE: u32 = 20;
 
 // Creates a new account: validates the input, hashes the password, inserts
 // the row, and immediately opens a session so the caller is logged in.
-pub async fn signup(State(pool): State<PgPool>, Json(payload): Json<SignupRequest>)
+pub async fn signup(
+    State(pool): State<PgPool>,
+    Extension(rate_limiter): Extension<LoginRateLimiter>,
+    headers: HeaderMap,
+    Json(payload): Json<SignupRequest>,
+)
     -> Result<(StatusCode, Json<AuthResponse>), ApiError>
 {
+    // Same limiter as login, but a separate counter per IP for signups.
+    let key = format!("signup:{}", client_ip(&headers));
+    if !rate_limiter.allow_up_to(&key, MAX_SIGNUPS_PER_MINUTE) {
+        return Err(ApiError::TooManyRequests("too many signup attempts, try again later".into()));
+    }
+
     if payload.username.trim().is_empty() || payload.email.trim().is_empty() {
         return Err(ApiError::BadRequest(
             "username and email are required".into(),

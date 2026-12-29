@@ -1,0 +1,11 @@
+# Public entry point in production: gets a real HTTPS certificate for
+# DOMAIN and forwards everything (WebSocket included) to nginx.
+{$DOMAIN} {
+	reverse_proxy https://frontend:443 {
+		header_up Host {host}
+		transport http {
+			# nginx's certificate is self-signed, on the internal network.
+			tls_insecure_skip_verify
+		}
+	}
+}

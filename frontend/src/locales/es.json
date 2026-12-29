@@ -249,7 +249,7 @@
         },
         "contact": {
           "title": "Contacto",
-          "body": "Pendiente de completar con una dirección de contacto."
+          "body": "CONTACT_EMAIL_A_REMPLACER"
         }
       },
       "dataItems": {
@@ -302,7 +302,7 @@
         },
         "contact": {
           "title": "Contacto",
-          "body": "Pendiente de completar con una dirección de contacto."
+          "body": "CONTACT_EMAIL_A_REMPLACER"
         }
       }
     }

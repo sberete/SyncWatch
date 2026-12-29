@@ -173,7 +173,9 @@ services:
       # host.docker.internal for a native backend (cargo run), see Makefile.
       BACKEND_UPSTREAM: ${BACKEND_UPSTREAM:-http://backend:3000}
     ports:
-      - "8080:443"
+      # Local only. Online, Caddy (docker-compose.prod.yml) is the only
+      # public entry point.
+      - "127.0.0.1:8080:443"
     depends_on:
       - backend
 

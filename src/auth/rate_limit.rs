@@ -28,6 +28,11 @@ impl LoginRateLimiter {
     // True if this IP is still under the limit (and counts the attempt).
     // Resets the bucket once the sliding window has elapsed.
     pub fn allow(&self, key: &str) -> bool {
+        self.allow_up_to(key, MAX_ATTEMPTS)
+    }
+
+    // Same as `allow`, with a caller-chosen limit per window.
+    pub fn allow_up_to(&self, key: &str, max: u32) -> bool {
         let mut buckets = self.buckets.lock().unwrap();
         let now = Instant::now();
         let bucket = buckets
@@ -39,7 +44,7 @@ impl LoginRateLimiter {
             bucket.count = 0;
         }
 
-        if bucket.count >= MAX_ATTEMPTS {
+        if bucket.count >= max {
             false
         } else {
             bucket.count += 1;

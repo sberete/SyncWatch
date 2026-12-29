@@ -249,7 +249,7 @@
         },
         "contact": {
           "title": "Contact",
-          "body": "To be completed with a contact address."
+          "body": "CONTACT_EMAIL_A_REMPLACER"
         }
       },
       "dataItems": {
@@ -302,7 +302,7 @@
         },
         "contact": {
           "title": "Contact",
-          "body": "To be completed with a contact address."
+          "body": "CONTACT_EMAIL_A_REMPLACER"
         }
       }
     }

@@ -5,7 +5,9 @@
 // Public origin of the site: nginx serves the frontend AND reverse-proxies
 // to the backend (prefix /api, see docker/frontend/nginx.conf). The browser
 // never talks to the backend directly - HTTPS end to end, same origin.
-export const BASE_URL = 'https://localhost:8080'
+// In a production build, the site calls whatever address it was loaded from.
+// The Vite dev server has no /api proxy, so it keeps targeting the local nginx.
+export const BASE_URL = import.meta.env.DEV ? 'https://localhost:8080' : window.location.origin
 
 // Shared fetch helper: builds the request, parses JSON if present, throws on error.
 async function request(path, options = {}) {
