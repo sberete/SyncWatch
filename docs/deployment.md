@@ -45,8 +45,8 @@ Log out and back in as `syncwatch` (the group change needs a new session).
 ## 2. Code and configuration
 
 ```bash
-git clone https://github.com/sberete/ft_transcendence.git
-cd ft_transcendence
+git clone https://github.com/sberete/SyncWatch.git
+cd SyncWatch
 git checkout deploy-prod
 git merge --ff-only ai-bot      # fast-forward: ai-bot is ahead of deploy-prod
 cp .env.example .env

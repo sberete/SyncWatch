@@ -2,7 +2,7 @@
 
 # SyncWatch
 
-[![CI](https://github.com/sberete/ft_transcendence/actions/workflows/ci.yml/badge.svg?branch=deploy-prod)](https://github.com/sberete/ft_transcendence/actions/workflows/ci.yml)
+[![CI](https://github.com/sberete/SyncWatch/actions/workflows/ci.yml/badge.svg?branch=deploy-prod)](https://github.com/sberete/SyncWatch/actions/workflows/ci.yml)
 
 ## Description
 
@@ -97,7 +97,7 @@ Signing in with Google or GitHub only works once the OAuth keys are in
 
 ```bash
 git clone <this-repository>
-cd ft_transcendence
+cd SyncWatch
 cp .env.example .env
 ```
 
