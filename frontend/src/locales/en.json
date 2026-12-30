@@ -106,7 +106,8 @@
       "hitchcock": "Hitchcock",
       "popular": "Most watched",
       "silent": "The silent era",
-      "fifties": "The fifties"
+      "fifties": "The fifties",
+      "catalogue": "The catalogue"
     }
   },
   "hero": {
@@ -411,5 +412,13 @@
     "online": "🟢 The service is up and running.",
     "offline": "🔴 The service is unavailable.",
     "retry": "Retry"
+  },
+  "catalogue": {
+    "title": "The catalogue",
+    "subtitle": "Sixty-three public-domain classics, picked one by one.",
+    "search": "Search the catalogue",
+    "count": "{n} films",
+    "empty": "No film matches.",
+    "open": "Open"
   }
 }

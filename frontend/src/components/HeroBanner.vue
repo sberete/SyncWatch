@@ -9,13 +9,21 @@ import { PROVIDER_LABELS, formatDuration, htmlToText } from '../services/format'
 const props = defineProps({
   provider: { type: String, required: true },
   id: { type: String, required: true },
+  // The curated rotation knows its films by name: the archive's own title is
+  // the uploader's ("The General (complete & clearer) (1926)"), and its year
+  // is sometimes the upload year. These override what the source returns.
+  title: { type: String, default: null },
+  year: { type: Number, default: null },
+  tagline: { type: String, default: null },
 })
 
 const { t } = useI18n()
 const { token } = useAuth()
 const media = ref(null)
 
-const description = computed(() => htmlToText(media.value?.description))
+const description = computed(() => props.tagline || htmlToText(media.value?.description))
+const shownTitle = computed(() => props.title || media.value?.title || '')
+const shownYear = computed(() => props.year ?? media.value?.year ?? null)
 // Builds the CSS background-image for the backdrop. The URL comes from an
 // external source: JSON.stringify wraps it in escaped quotes, so a
 // parenthesis inside the URL can't break out of url(...).
@@ -46,10 +54,10 @@ onMounted(async () => {
     <div class="content">
       <p class="badge">{{ t('hero.featured') }}</p>
       <template v-if="media">
-        <h1>{{ media.title }}</h1>
+        <h1>{{ shownTitle }}</h1>
         <p class="meta">
           {{ PROVIDER_LABELS[media.provider] }}
-          <template v-if="media.year"> · {{ media.year }}</template>
+          <template v-if="shownYear"> · {{ shownYear }}</template>
           <template v-if="media.duration_seconds"> · {{ formatDuration(media.duration_seconds) }}</template>
         </p>
         <p v-if="description" class="desc">{{ description }}</p>

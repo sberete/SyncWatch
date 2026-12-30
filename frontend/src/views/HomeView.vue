@@ -6,6 +6,7 @@ import { useI18n } from 'vue-i18n'
 import BotWidget from '../components/BotWidget.vue'
 import HeroBanner from '../components/HeroBanner.vue'
 import MediaRow from '../components/MediaRow.vue'
+import { CATALOGUE, catalogueItem } from '../data/catalogue'
 import RecommendedRow from '../components/RecommendedRow.vue'
 import { useAuth } from '../services/auth'
 
@@ -16,18 +17,32 @@ const { token } = useAuth()
 // with no cron job and nothing stored on the server. Every identifier was
 // checked against the archive's own search before being written here.
 const FEATURED = [
-  { provider: 'archive', id: 'Nosferatu_most_complete_version_93_mins.' },
-  { provider: 'archive', id: 'metropolis-1927-english-titles' },
-  { provider: 'archive', id: 'The_General_Buster_Keaton' },
-  { provider: 'archive', id: 'sherlockjr1924_201909' },
-  { provider: 'archive', id: 'Night.Of.The.Living.Dead_1080p' },
-  { provider: 'archive', id: 'his_girl_friday' },
-  { provider: 'archive', id: 'charade-1963-cary-grant-audrey-hepburn-comedy-mystery-romance-thriller-full-movie' },
-  { provider: 'archive', id: 'Detour' },
-  { provider: 'archive', id: 'TheStranger_0' },
-  { provider: 'archive', id: 'plan.-9.-from.-outer.-space.-1957' },
-  { provider: 'archive', id: 'DasKabinettdesDoktorCaligariTheCabinetofDrCaligari' },
-  { provider: 'archive', id: 'CarnivalofSouls' },
+  { provider: 'archive', id: 'Nosferatu_most_complete_version_93_mins.', title: 'Nosferatu', year: 1922,
+    tagline: "Le vampire de Murnau : une ombre entre par la fenêtre." },
+  { provider: 'archive', id: 'metropolis-1927-english-titles', title: 'Metropolis', year: 1927,
+    tagline: 'La ville-machine de Fritz Lang, entre gratte-ciel et catacombes.' },
+  { provider: 'archive', id: 'The_General_Buster_Keaton', title: 'The General', year: 1926,
+    tagline: 'Keaton et sa locomotive : la poursuite la plus drôle du muet.' },
+  { provider: 'archive', id: 'sherlockjr1924_201909', title: 'Sherlock Jr.', year: 1924,
+    tagline: "Un projectionniste entre dans l'écran et devient le héros." },
+  { provider: 'archive', id: 'Night.Of.The.Living.Dead_1080p', title: 'La Nuit des morts-vivants', year: 1968,
+    tagline: 'Le film qui a inventé les zombies modernes.' },
+  { provider: 'archive', id: 'his_girl_friday', title: 'His Girl Friday', year: 1940,
+    tagline: 'Le journalisme à la vitesse de la réplique.' },
+  { provider: 'archive', id: 'charade-1963-cary-grant-audrey-hepburn-comedy-mystery-romance-thriller-full-movie',
+    title: 'Charade', year: 1963,
+    tagline: 'Cary Grant et Audrey Hepburn, à Paris, entre deux mensonges.' },
+  { provider: 'archive', id: 'Detour', title: 'Détour', year: 1945,
+    tagline: 'Le film noir le plus sec jamais tourné en dix jours.' },
+  { provider: 'archive', id: 'TheStranger_0', title: "L'Étranger", year: 1946,
+    tagline: 'Welles traque un nazi caché dans une petite ville.' },
+  { provider: 'archive', id: 'plan.-9.-from.-outer.-space.-1957', title: 'Plan 9 from Outer Space', year: 1959,
+    tagline: "Le nanar culte d'Ed Wood, à voir au second degré." },
+  { provider: 'archive', id: 'DasKabinettdesDoktorCaligariTheCabinetofDrCaligari',
+    title: 'Le Cabinet du docteur Caligari', year: 1920,
+    tagline: "Le décor peint qui a inventé le cinéma expressionniste." },
+  { provider: 'archive', id: 'CarnivalofSouls', title: 'Carnival of Souls', year: 1962,
+    tagline: 'Une organiste poursuivie par des silhouettes blanches.' },
 ]
 
 // ISO week number (1-53): the same week gives the same film everywhere.
@@ -46,6 +61,14 @@ const featured = computed(() => FEATURED[isoWeek(new Date()) % FEATURED.length])
 // Rows are either "popular" (the archive's own watch counts, optionally inside
 // one decade) or a keyword search. The popular ones are what turn a catalogue
 // of 30 000 films into something you can browse.
+// The hand-written catalogue comes first: it is the only row a person chose.
+const CATALOGUE_ROW = {
+  key: 'catalogue',
+  titleKey: 'home.rows.catalogue',
+  local: CATALOGUE.slice(0, 12).map(catalogueItem),
+  seeAllTo: '/catalogue',
+}
+
 const ROWS = [
   { key: 'popular', titleKey: 'home.rows.popular', query: '', sort: 'popular', provider: 'archive' },
   { key: 'silent', titleKey: 'home.rows.silent', query: '', sort: 'popular', decade: 1920, provider: 'archive' },
@@ -56,12 +79,18 @@ const ROWS = [
   { key: 'documentaries', titleKey: 'home.rows.documentaries', query: 'documentaire', provider: 'peertube' },
 ]
 
-const rows = computed(() => ROWS.map((row) => ({ ...row, title: t(row.titleKey) })))
+const rows = computed(() => [CATALOGUE_ROW, ...ROWS].map((row) => ({ ...row, title: t(row.titleKey) })))
 </script>
 
 <template>
   <main v-if="token">
-    <HeroBanner :provider="featured.provider" :id="featured.id" />
+    <HeroBanner
+      :provider="featured.provider"
+      :id="featured.id"
+      :title="featured.title"
+      :year="featured.year"
+      :tagline="featured.tagline"
+    />
     <BotWidget />
     <RecommendedRow />
     <MediaRow
@@ -72,6 +101,8 @@ const rows = computed(() => ROWS.map((row) => ({ ...row, title: t(row.titleKey) 
       :provider="row.provider"
       :sort="row.sort"
       :decade="row.decade"
+      :items="row.local"
+      :see-all-to="row.seeAllTo"
     />
   </main>
 

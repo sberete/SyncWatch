@@ -15,16 +15,22 @@ const props = defineProps({
   sort: { type: String, default: null },
   // Optional decade filter for the popular rows (1920 -> 1920-1929).
   decade: { type: Number, default: null },
+  // A row can carry its own items instead of searching (the hand-written
+  // catalogue): nothing to fetch, nothing to wait for.
+  items: { type: Array, default: null },
+  // Where "see all" goes, when it is not a search.
+  seeAllTo: { type: String, default: null },
 })
 
 const { t } = useI18n()
 const { token } = useAuth()
-const items = ref([])
-const loading = ref(true)
+const items = ref(props.items || [])
+const loading = ref(!props.items)
 const track = ref(null)
 
 // Loads this row's results once on mount.
 onMounted(async () => {
+  if (props.items) return
   try {
     items.value = await searchMedia(token.value, props.query, props.provider, {
       sort: props.sort,
@@ -49,7 +55,8 @@ function scroll(direction) {
   <section v-if="loading || items.length > 0" class="row">
     <div class="row-head">
       <h2>{{ title }}</h2>
-      <router-link v-if="!loading && query" :to="{ path: '/search', query: { q: query } }" class="see-all">{{ t('media.seeAll') }}</router-link>
+      <router-link v-if="!loading && seeAllTo" :to="seeAllTo" class="see-all">{{ t('media.seeAll') }}</router-link>
+      <router-link v-else-if="!loading && query" :to="{ path: '/search', query: { q: query } }" class="see-all">{{ t('media.seeAll') }}</router-link>
     </div>
 
     <div class="row-body">

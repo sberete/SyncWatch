@@ -106,7 +106,8 @@
       "hitchcock": "Hitchcock",
       "popular": "Les incontournables",
       "silent": "Le cinéma muet",
-      "fifties": "Les années 50"
+      "fifties": "Les années 50",
+      "catalogue": "Le catalogue"
     }
   },
   "hero": {
@@ -411,5 +412,13 @@
     "online": "🟢 Le service fonctionne.",
     "offline": "🔴 Le service est indisponible.",
     "retry": "Réessayer"
+  },
+  "catalogue": {
+    "title": "Le catalogue",
+    "subtitle": "Soixante-trois classiques du domaine public, choisis un par un.",
+    "search": "Chercher dans le catalogue",
+    "count": "{n} films",
+    "empty": "Aucun film ne correspond.",
+    "open": "Voir la fiche"
   }
 }

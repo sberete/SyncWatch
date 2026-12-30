@@ -7,6 +7,7 @@ import HomeView from '../views/HomeView.vue'
 import LoginView from '../views/LoginView.vue'
 import ForgotPasswordView from '../views/ForgotPasswordView.vue'
 import ResetPasswordView from '../views/ResetPasswordView.vue'
+import CatalogueView from '../views/CatalogueView.vue'
 import OAuthCallbackView from '../views/OAuthCallbackView.vue'
 import ProfileView from '../views/ProfileView.vue'
 import SignupView from '../views/SignupView.vue'
@@ -26,6 +27,7 @@ const router = createRouter({
     // be following a link sent to another one.
     { path: '/reset-password', component: ResetPasswordView, meta: { bare: true } },
     { path: '/oauth/callback', component: OAuthCallbackView, meta: { bare: true } },
+    { path: '/catalogue', component: CatalogueView, meta: { requiresAuth: true } },
     { path: '/profile', component: ProfileView, meta: { requiresAuth: true } },
     { path: '/friends', component: FriendsView, meta: { requiresAuth: true } },
     {

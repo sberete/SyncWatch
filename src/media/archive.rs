@@ -29,6 +29,8 @@ struct SearchDoc {
     identifier: String,
     title: Option<Value>,
     year: Option<Value>,
+    // "1968" or "1968-10-01": the film's own date, not the upload's.
+    date: Option<Value>,
 }
 
 #[derive(Deserialize)]
@@ -102,6 +104,7 @@ pub async fn search(client: &MediaClient, query: &str, popular: bool, decade: Op
         ("fl[]", "identifier"),
         ("fl[]", "title"),
         ("fl[]", "year"),
+        ("fl[]", "date"),
         ("rows", rows.as_str()),
         ("output", "json"),
     ]);
@@ -120,7 +123,15 @@ pub async fn search(client: &MediaClient, query: &str, popular: bool, decade: Op
         .map(|doc| MediaItem {
             provider: ProviderId::Archive,
             title: doc.title.as_ref().and_then(value_to_string).unwrap_or_else(|| doc.identifier.clone()),
-            year: doc.year.as_ref().and_then(value_to_string).and_then(|y| y.parse().ok()),
+            // `date` is the film's own date; `year` on a re-upload is often
+            // the year the file was posted, which is how a 1963 film ends up
+            // labelled 2021.
+            year: doc
+                .date
+                .as_ref()
+                .and_then(value_to_string)
+                .and_then(|d| d.get(..4).and_then(|y| y.parse().ok()))
+                .or_else(|| doc.year.as_ref().and_then(value_to_string).and_then(|y| y.parse().ok())),
             thumbnail: Some(format!("{THUMBNAIL_URL}{}", doc.identifier)),
             duration_seconds: None,
             id: doc.identifier,
@@ -158,8 +169,8 @@ pub async fn details(client: &MediaClient, id: &str)
     let meta = body.metadata;
     // `year` is often absent, `date` is "1968" or "1968-10-01".
     let year = meta
-        .year
-        .or(meta.date)
+        .date
+        .or(meta.year)
         .as_ref()
         .and_then(value_to_string)
         .and_then(|d| d.get(..4).and_then(|y| y.parse().ok()));
