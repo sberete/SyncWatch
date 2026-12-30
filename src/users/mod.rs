@@ -3,7 +3,7 @@
 
 mod handlers;
 
-use axum::routing::post;
+use axum::routing::{post, put};
 use axum::Router;
 use sqlx::PgPool;
 
@@ -11,6 +11,12 @@ use sqlx::PgPool;
 pub fn router() -> Router<PgPool>
 {
     Router::new()
-        .route("/me", axum::routing::get(handlers::get_me).patch(handlers::update_me))
+        .route(
+            "/me",
+            axum::routing::get(handlers::get_me)
+                .patch(handlers::update_me)
+                .delete(handlers::delete_me),
+        )
+        .route("/me/password", put(handlers::change_password))
         .route("/me/avatar", post(handlers::upload_avatar).delete(handlers::delete_avatar))
 }

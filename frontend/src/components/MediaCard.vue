@@ -78,8 +78,8 @@ const imageFailed = ref(false)
   right: 0.4rem;
   bottom: 0.4rem;
   padding: 0.1rem 0.4rem;
-  border-radius: 4px;
-  font-size: 0.75rem;
+  border-radius: 2px;
+  font-size: 0.72rem;
   font-weight: 600;
   color: #fff;
   background: rgba(0, 0, 0, 0.75);
@@ -99,7 +99,7 @@ const imageFailed = ref(false)
   width: 48px;
   height: 48px;
   padding: 10px;
-  fill: #fff;
+  fill: var(--accent-ink);
   background: var(--accent);
   border-radius: 50%;
   box-shadow: var(--shadow);

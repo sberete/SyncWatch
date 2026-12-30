@@ -1,6 +1,9 @@
 # Public entry point in production: gets a real HTTPS certificate for
 # DOMAIN and forwards everything (WebSocket included) to nginx.
 {$DOMAIN} {
+	# Only meaningful over the real HTTPS of production (not on the
+	# self-signed local setup), which is why it lives here and not in nginx.
+	header Strict-Transport-Security "max-age=31536000; includeSubDomains"
 	reverse_proxy https://frontend:443 {
 		header_up Host {host}
 		transport http {

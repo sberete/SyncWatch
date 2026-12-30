@@ -4,18 +4,21 @@
 // replace and delete.
 
 use axum::extract::{Multipart, State};
+use axum::http::StatusCode;
 use axum::Json;
 use rand::RngCore;
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 
-use crate::auth::AuthUser;
+use crate::auth::{AuthUser, password, session};
 use crate::errors::ApiError;
 
 const MAX_AVATAR_BYTES: usize = 2 * 1024 * 1024;
 // Must match VARCHAR(32) on users.username (migration 0001); see
 // auth::handlers::USERNAME_MAX_LEN for the same constraint at signup.
 const USERNAME_MAX_LEN: usize = 32;
+// Same rule as signup (see auth::handlers): never weaker for a change.
+const PASSWORD_MIN_LEN: usize = 8;
 
 #[derive(Serialize, sqlx::FromRow)]
 pub struct UserProfile {
@@ -28,6 +31,20 @@ pub struct UserProfile {
 #[derive(Deserialize)]
 pub struct UpdateProfileRequest {
     username: Option<String>,
+}
+
+#[derive(Deserialize)]
+pub struct ChangePasswordRequest {
+    current_password: String,
+    new_password: String,
+}
+
+// The fresh session handed back after a password change: every other
+// session is dropped, so the browser that made the change has to keep
+// working without asking for the password again.
+#[derive(Serialize)]
+pub struct TokenResponse {
+    token: String,
 }
 
 // Returns the caller's own profile.
@@ -67,6 +84,87 @@ pub async fn update_me(auth: AuthUser, State(pool): State<PgPool>,
     }
 
     fetch_profile(&pool, auth.user_id).await.map(Json)
+}
+
+// Changes the password of a local account. The current password must be
+// proved, the new one follows the signup rule, and every existing session
+// is invalidated (a password change exists to kick out whoever else had
+// it) except the one handed back here.
+pub async fn change_password(
+    auth: AuthUser,
+    State(pool): State<PgPool>,
+    Json(payload): Json<ChangePasswordRequest>,
+)
+    -> Result<Json<TokenResponse>, ApiError>
+{
+    let stored: Option<Option<String>> = sqlx::query_scalar("SELECT password_hash FROM users WHERE id = $1")
+        .bind(auth.user_id)
+        .fetch_optional(&pool)
+        .await
+        .map_err(|_| ApiError::Internal)?;
+
+    let Some(stored) = stored else {
+        return Err(ApiError::NotFound("user not found".into()));
+    };
+    // OAuth-only accounts have no password to change.
+    let Some(hash) = stored else {
+        return Err(ApiError::BadRequest("this account signs in with Google or GitHub".into()));
+    };
+
+    let verified = password::verify_password(&payload.current_password, &hash)
+        .map_err(|_| ApiError::Internal)?;
+    if !verified {
+        return Err(ApiError::Unauthorized);
+    }
+    if payload.new_password.chars().count() < PASSWORD_MIN_LEN {
+        return Err(ApiError::BadRequest(format!(
+            "password must be at least {PASSWORD_MIN_LEN} characters"
+        )));
+    }
+
+    let new_hash = password::hash_password(&payload.new_password).map_err(|_| ApiError::Internal)?;
+    sqlx::query("UPDATE users SET password_hash = $1 WHERE id = $2")
+        .bind(&new_hash)
+        .bind(auth.user_id)
+        .execute(&pool)
+        .await
+        .map_err(|_| ApiError::Internal)?;
+
+    sqlx::query("DELETE FROM sessions WHERE user_id = $1")
+        .bind(auth.user_id)
+        .execute(&pool)
+        .await
+        .map_err(|_| ApiError::Internal)?;
+    let token = session::create_session(&pool, auth.user_id)
+        .await
+        .map_err(|_| ApiError::Internal)?;
+
+    Ok(Json(TokenResponse { token }))
+}
+
+// Deletes the caller's account and everything attached to it: sessions,
+// friends, messages, rooms they own, notifications and watch history all
+// cascade from the users row. The avatar file is removed from disk first,
+// because nothing else would ever point at it again.
+pub async fn delete_me(auth: AuthUser, State(pool): State<PgPool>)
+    -> Result<StatusCode, ApiError>
+{
+    let avatar_url = current_avatar_url(&pool, auth.user_id).await?;
+
+    sqlx::query("DELETE FROM users WHERE id = $1")
+        .bind(auth.user_id)
+        .execute(&pool)
+        .await
+        .map_err(|err| {
+            log::warn!("failed to delete user {}: {err}", auth.user_id);
+            ApiError::Internal
+        })?;
+
+    if let Some(previous) = avatar_url {
+        remove_avatar_file(&previous).await;
+    }
+
+    Ok(StatusCode::NO_CONTENT)
 }
 
 // Accepts a multipart image upload, validates its real type and size,

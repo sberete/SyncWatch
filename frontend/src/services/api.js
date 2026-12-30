@@ -71,6 +71,24 @@ export function updateMe(token, username) {
   })
 }
 
+// Changes the account password; the backend answers with a fresh session
+// token because every other session is dropped.
+export function changePassword(token, currentPassword, newPassword) {
+  return request('/users/me/password', {
+    method: 'PUT',
+    headers: { Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ current_password: currentPassword, new_password: newPassword }),
+  })
+}
+
+// Deletes the account and everything attached to it. There is no undo.
+export function deleteAccount(token) {
+  return request('/users/me', {
+    method: 'DELETE',
+    headers: { Authorization: `Bearer ${token}` },
+  })
+}
+
 // Uploads a new avatar with live progress reporting.
 // XMLHttpRequest rather than fetch: it's the only API with a real upload
 // progress event, cross-browser (fetch only exposes the request's own

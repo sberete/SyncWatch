@@ -187,7 +187,29 @@
     "save": "Save",
     "successProfile": "Profile updated.",
     "successAvatar": "Avatar updated.",
-    "successAvatarDeleted": "Avatar deleted."
+    "successAvatarDeleted": "Avatar deleted.",
+    "password": {
+      "title": "Password",
+      "hint": "Pick a password of at least 8 characters. Your other sessions will be signed out.",
+      "current": "Current password",
+      "new": "New password",
+      "confirm": "Confirm the new password",
+      "submit": "Change password",
+      "saving": "Saving...",
+      "changed": "Password changed. Your other devices are signed out.",
+      "mismatch": "The two new passwords do not match.",
+      "wrong": "The current password is incorrect.",
+      "oauthOnly": "This account signs in with Google or GitHub: there is no password to change."
+    },
+    "danger": {
+      "title": "Delete my account",
+      "hint": "This removes your account, your messages, your rooms and your history. It cannot be undone.",
+      "delete": "Delete my account",
+      "warning": "Are you sure? Everything will be erased, with no way back.",
+      "confirmDelete": "Yes, delete permanently",
+      "deleting": "Deleting...",
+      "cancel": "Cancel"
+    }
   },
   "notifications": {
     "title": "Notifications",
@@ -249,7 +271,7 @@
         },
         "contact": {
           "title": "Contact",
-          "body": "salimberete.dev@gmail.com"
+          "body": "salimberete.dev{'@'}gmail.com"
         }
       },
       "dataItems": {
@@ -303,7 +325,7 @@
         },
         "contact": {
           "title": "Contact",
-          "body": "salimberete.dev@gmail.com"
+          "body": "salimberete.dev{'@'}gmail.com"
         }
       }
     }

@@ -2,6 +2,8 @@
 
 # SyncWatch
 
+[![CI](https://github.com/sberete/ft_transcendence/actions/workflows/ci.yml/badge.svg?branch=deploy-prod)](https://github.com/sberete/ft_transcendence/actions/workflows/ci.yml)
+
 ## Description
 
 SyncWatch is a platform for watching videos together, in real time, from
@@ -32,6 +34,10 @@ Key features:
 - French and English, fully translated including both legal pages (the
   42 submission on `main` also ships Spanish, see the note below)
 - Privacy Policy and Terms of Service pages
+- Account security: change your password (which signs out every other
+  session), delete your account and everything attached to it, and a set of
+  hardening headers (CSP, X-Frame-Options, Referrer-Policy, HSTS) on every
+  response
 - The whole site served over HTTPS behind an nginx reverse proxy
 
 > **Note on this branch**: `deploy-prod` is the version that goes online. It is
@@ -42,6 +48,40 @@ Key features:
 
 See "Modules" below for the exact, verified state of every claimed
 module.
+
+## Demo
+
+![Home page](docs/screenshots/home.png)
+
+| Film page | Catalogue search |
+| --- | --- |
+| ![A film page with its player](docs/screenshots/watch.png) | ![Search with filters](docs/screenshots/search.png) |
+
+<p align="center">
+  <img src="docs/screenshots/login.png" width="620" alt="Sign-in page">
+  <img src="docs/screenshots/mobile.png" width="180" alt="Home page on a phone">
+</p>
+
+**A three-minute tour.** Nothing to configure beyond `make up` (see below).
+
+1. Open **https://localhost:8080** and create an account: any username, a
+   password of at least 8 characters.
+2. The home page shows the catalogue's picks. Click a poster to open the
+   film, or press play on it directly.
+3. Create a room from a film page and copy the room code. Open the site in a
+   second browser window (a private window signed in as a second account
+   works) and join with that code. Play, pause and seek in one window: the
+   other follows within a fraction of a second. The chat on the right is
+   shared by the room.
+4. Type something like *"un film qui fait peur mais pas trop"* in the CinéBot
+   box at the bottom right. With `GEMINI_API_KEY` set it answers with three
+   films from the catalogue and why; without a key it says it is off.
+5. Profile page: change your avatar, change your password (your other
+   sessions are signed out), and see the *delete my account* section, which
+   asks for confirmation and really does erase the account.
+
+Signing in with Google or GitHub only works once the OAuth keys are in
+`.env` (see Setup); email and password needs no third-party service at all.
 
 ## Instructions
 

@@ -127,12 +127,12 @@ async function handleLogout() {
   align-items: center;
   gap: 1.5rem;
   padding: 0 var(--gutter);
-  background: linear-gradient(to bottom, rgba(11, 11, 16, 0.85), transparent);
+  background: linear-gradient(to bottom, rgba(20, 18, 15, 0.9), transparent);
   transition: background 0.25s;
 }
 
 .header.solid {
-  background: rgba(11, 11, 16, 0.92);
+  background: rgba(20, 18, 15, 0.94);
   backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--border);
 }
@@ -140,11 +140,12 @@ async function handleLogout() {
 .logo {
   display: flex;
   align-items: center;
-  gap: 0.4rem;
-  font-weight: 800;
-  font-size: 1.2rem;
+  gap: 0.5rem;
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: 1.35rem;
   color: var(--text-h);
-  letter-spacing: -0.02em;
+  letter-spacing: 0.01em;
 }
 
 .logo:hover {
@@ -155,9 +156,9 @@ async function handleLogout() {
   width: 26px;
   height: 26px;
   padding: 4px;
-  fill: #fff;
+  fill: var(--accent-ink);
   background: var(--accent);
-  border-radius: 7px;
+  border-radius: 2px;
 }
 
 .nav {
@@ -168,7 +169,9 @@ async function handleLogout() {
 .nav a {
   color: var(--text);
   font-weight: 500;
-  font-size: 0.95rem;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
 }
 
 .nav a:hover,
@@ -205,7 +208,7 @@ async function handleLogout() {
   font: inherit;
   font-size: 0.9rem;
   color: var(--text-h);
-  background: rgba(21, 21, 29, 0.8);
+  background: rgba(28, 25, 22, 0.88);
 }
 
 .search input:focus {

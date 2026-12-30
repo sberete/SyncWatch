@@ -6,9 +6,9 @@
 mod extractor;
 mod handlers;
 mod oauth;
-mod password;
+pub(crate) mod password;
 pub mod rate_limit;
-mod session;
+pub(crate) mod session;
 
 use axum::routing::{get, post};
 use axum::Router;

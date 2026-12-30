@@ -1,31 +1,34 @@
 @import "tailwindcss";
 
-/* Design system SyncWatch : theme sombre facon plateforme de streaming.
-   Toutes les couleurs passent par ces variables, les composants n'en codent aucune. */
+/* Design system SyncWatch : « salle de cinema ».
+   Fond brun-noir chaud, un seul accent (la lumiere du projecteur), titres
+   en serif editorial, etiquettes en petites capitales, filets fins plutot
+   que des ombres. Toutes les couleurs passent par ces variables, les
+   composants n'en codent aucune. */
 :root {
-  --bg: #0b0b10;
-  --bg-elevated: #15151d;
-  --bg-hover: #1f1f2a;
-  --border: #2a2a36;
-  --text: #a1a1b5;
-  --text-h: #f4f4f8;
-  --accent: #8b5cf6;
-  --accent-hover: #a78bfa;
-  /* Solid fills (buttons, badges) need a darker violet: white text on
-     #8b5cf6 is 4.2:1, just under the WCAG AA minimum of 4.5:1. This one
-     gives 5.7:1 and stays the same colour family. */
-  --accent-solid: #7c3aed;
-  --accent-soft: rgba(139, 92, 246, 0.15);
-  --danger: #f87171;
-  --success: #4ade80;
+  --bg: #14120f;
+  --bg-elevated: #1c1916;
+  --bg-hover: #262119;
+  --border: #2e2a24;
+  --text: #a9a196;
+  --text-h: #f4ede2;
+  --accent: #d9a44b;
+  --accent-hover: #e8b45c;
+  /* Solid fills (buttons, badges) carry dark text on the amber: 9:1. */
+  --accent-solid: #d9a44b;
+  --accent-ink: #221a0c;
+  --accent-soft: rgba(217, 164, 75, 0.14);
+  --danger: #e06c5a;
+  --success: #7fb069;
 
-  --radius: 8px;
-  --radius-lg: 14px;
-  --header-h: 64px;
-  --gutter: clamp(16px, 4vw, 48px);
+  --radius: 3px;
+  --radius-lg: 4px;
+  --header-h: 68px;
+  --gutter: clamp(20px, 4vw, 64px);
   --shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
 
   --sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, 'Times New Roman', serif;
 
   font: 16px/1.5 var(--sans);
   color: var(--text);
@@ -52,18 +55,18 @@ h2,
 h3 {
   color: var(--text-h);
   margin: 0;
-  line-height: 1.2;
+  line-height: 1.15;
+  font-family: var(--serif);
+  font-weight: 400;
 }
 
 h1 {
-  font-size: clamp(1.75rem, 4vw, 2.75rem);
-  font-weight: 800;
-  letter-spacing: -0.02em;
+  font-size: clamp(1.9rem, 4vw, 3rem);
+  letter-spacing: -0.01em;
 }
 
 h2 {
-  font-size: 1.25rem;
-  font-weight: 700;
+  font-size: 1.3rem;
 }
 
 p {
@@ -71,7 +74,7 @@ p {
 }
 
 a {
-  color: var(--accent-hover);
+  color: var(--accent);
   text-decoration: none;
 }
 
@@ -95,11 +98,14 @@ img {
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  padding: 0.6rem 1.1rem;
+  padding: 0.65rem 1.15rem;
   border: 1px solid transparent;
-  border-radius: var(--radius);
+  border-radius: 2px;
   font: inherit;
+  font-size: 0.78rem;
   font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
   color: var(--text-h);
   background: var(--bg-hover);
   cursor: pointer;
@@ -124,11 +130,11 @@ img {
 
 .btn-primary {
   background: var(--accent-solid);
-  color: #fff;
+  color: var(--accent-ink);
 }
 
 .btn-primary:hover {
-  background: var(--accent);
+  background: var(--accent-hover);
 }
 
 .btn-ghost {
@@ -147,17 +153,17 @@ img {
 }
 
 .btn-danger:hover {
-  background: rgba(248, 113, 113, 0.1);
+  background: rgba(224, 108, 90, 0.12);
 }
 
 .btn-sm {
-  padding: 0.35rem 0.75rem;
-  font-size: 0.85rem;
+  padding: 0.35rem 0.7rem;
+  font-size: 0.7rem;
 }
 
 .btn-lg {
-  padding: 0.8rem 1.6rem;
-  font-size: 1.05rem;
+  padding: 0.85rem 1.6rem;
+  font-size: 0.82rem;
 }
 
 /* --- Champs --- */

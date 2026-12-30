@@ -82,8 +82,8 @@ const rows = computed(() => ROWS.map((row) => ({ ...row, title: t(row.titleKey) 
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(ellipse at 20% 20%, rgba(139, 92, 246, 0.35), transparent 55%),
-    radial-gradient(ellipse at 85% 75%, rgba(56, 189, 248, 0.18), transparent 50%);
+    radial-gradient(ellipse at 20% 20%, rgba(217, 164, 75, 0.13), transparent 55%),
+    radial-gradient(ellipse at 85% 75%, rgba(217, 164, 75, 0.06), transparent 50%);
 }
 
 .landing-content {
@@ -124,7 +124,7 @@ const rows = computed(() => ROWS.map((row) => ({ ...row, title: t(row.titleKey) 
   padding: 1rem;
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  background: rgba(21, 21, 29, 0.6);
+  background: rgba(28, 25, 22, 0.7);
   font-size: 0.9rem;
 }
 

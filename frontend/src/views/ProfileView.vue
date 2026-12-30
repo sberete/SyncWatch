@@ -4,14 +4,14 @@
 import { ref, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import { BASE_URL, deleteAvatar, getMe, updateMe, uploadAvatar } from '../services/api'
+import { BASE_URL, changePassword, deleteAccount, deleteAvatar, getMe, updateMe, uploadAvatar } from '../services/api'
 import { useAuth } from '../services/auth'
 import { useCurrentUser } from '../services/currentUser'
 import { avatarSrc } from '../services/format'
 
 const { t } = useI18n()
 const router = useRouter()
-const { token, clearToken } = useAuth()
+const { token, setToken, clearToken } = useAuth()
 const { setUser } = useCurrentUser()
 
 const profile = ref(null)
@@ -21,6 +21,19 @@ const success = ref('')
 const uploading = ref(false)
 const uploadProgress = ref(0)
 const deletingAvatar = ref(false)
+
+// --- Password change ---
+const currentPassword = ref('')
+const newPassword = ref('')
+const confirmPassword = ref('')
+const changingPassword = ref(false)
+const passwordError = ref('')
+const passwordSuccess = ref('')
+
+// --- Account deletion ---
+const confirmingDelete = ref(false)
+const deletingAccount = ref(false)
+const deleteError = ref('')
 
 onMounted(loadProfile)
 
@@ -50,6 +63,51 @@ async function handleUpdateUsername() {
     success.value = t('profile.successProfile')
   } catch (err) {
     error.value = err.message
+  }
+}
+
+// Changes the password: proves the current one, sets the new one, and
+// keeps this browser signed in with the session the backend hands back.
+async function handleChangePassword() {
+  passwordError.value = ''
+  passwordSuccess.value = ''
+
+  if (newPassword.value !== confirmPassword.value) {
+    passwordError.value = t('profile.password.mismatch')
+    return
+  }
+
+  changingPassword.value = true
+  try {
+    const answer = await changePassword(token.value, currentPassword.value, newPassword.value)
+    setToken(answer.token)
+    currentPassword.value = ''
+    newPassword.value = ''
+    confirmPassword.value = ''
+    passwordSuccess.value = t('profile.password.changed')
+  } catch (err) {
+    // The backend answers "unauthorized" for a wrong current password.
+    passwordError.value = err.message === 'unauthorized'
+      ? t('profile.password.wrong')
+      : err.message === 'this account signs in with Google or GitHub'
+        ? t('profile.password.oauthOnly')
+        : err.message
+  } finally {
+    changingPassword.value = false
+  }
+}
+
+// Deletes the account for good, then sends the browser back home.
+async function handleDeleteAccount() {
+  deleteError.value = ''
+  deletingAccount.value = true
+  try {
+    await deleteAccount(token.value)
+    clearToken()
+    router.push('/')
+  } catch (err) {
+    deleteError.value = err.message
+    deletingAccount.value = false
   }
 }
 
@@ -146,6 +204,52 @@ async function handleAvatarDelete() {
       </div>
 
       <div v-else class="panel skeleton" style="height: 240px"></div>
+
+      <section v-if="profile" class="panel block">
+        <h2>{{ t('profile.password.title') }}</h2>
+        <p class="muted">{{ t('profile.password.hint') }}</p>
+        <form class="fields" @submit.prevent="handleChangePassword">
+          <label class="field">
+            {{ t('profile.password.current') }}
+            <input v-model="currentPassword" class="input" type="password" autocomplete="current-password" required />
+          </label>
+          <label class="field">
+            {{ t('profile.password.new') }}
+            <input v-model="newPassword" class="input" type="password" autocomplete="new-password" minlength="8" required />
+          </label>
+          <label class="field">
+            {{ t('profile.password.confirm') }}
+            <input v-model="confirmPassword" class="input" type="password" autocomplete="new-password" minlength="8" required />
+          </label>
+          <p v-if="passwordError" class="msg-error">{{ passwordError }}</p>
+          <p v-if="passwordSuccess" class="msg-success">{{ passwordSuccess }}</p>
+          <button type="submit" class="btn btn-primary" :disabled="changingPassword">
+            {{ changingPassword ? t('profile.password.saving') : t('profile.password.submit') }}
+          </button>
+        </form>
+      </section>
+
+      <section v-if="profile" class="panel block danger">
+        <h2>{{ t('profile.danger.title') }}</h2>
+        <p class="muted">{{ t('profile.danger.hint') }}</p>
+        <div v-if="!confirmingDelete">
+          <button type="button" class="btn btn-danger" @click="confirmingDelete = true">
+            {{ t('profile.danger.delete') }}
+          </button>
+        </div>
+        <div v-else class="confirm">
+          <p>{{ t('profile.danger.warning') }}</p>
+          <p v-if="deleteError" class="msg-error">{{ deleteError }}</p>
+          <div class="confirm-actions">
+            <button type="button" class="btn btn-danger" :disabled="deletingAccount" @click="handleDeleteAccount">
+              {{ deletingAccount ? t('profile.danger.deleting') : t('profile.danger.confirmDelete') }}
+            </button>
+            <button type="button" class="btn btn-ghost" :disabled="deletingAccount" @click="confirmingDelete = false">
+              {{ t('profile.danger.cancel') }}
+            </button>
+          </div>
+        </div>
+      </section>
     </div>
   </main>
 </template>
@@ -227,5 +331,33 @@ async function handleAvatarDelete() {
 
 .fields .btn {
   align-self: flex-start;
+}
+
+/* Password and account deletion: same panel rhythm as the profile block. */
+.block {
+  margin-top: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.block h2 {
+  font-size: 1.15rem;
+}
+
+.danger {
+  border-color: rgba(224, 108, 90, 0.35);
+}
+
+.confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+
+.confirm-actions {
+  display: flex;
+  gap: 0.6rem;
+  flex-wrap: wrap;
 }
 </style>

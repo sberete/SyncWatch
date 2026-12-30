@@ -172,27 +172,27 @@ function explain(err) {
       <svg class="bot-face" viewBox="0 0 64 64" aria-hidden="true">
         <defs>
           <linearGradient id="bot-body" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#c4b5fd" />
-            <stop offset="100%" stop-color="#7c3aed" />
+            <stop offset="0%" stop-color="#ecc07a" />
+            <stop offset="100%" stop-color="#b8832f" />
           </linearGradient>
         </defs>
         <!-- antenna -->
-        <line x1="32" y1="6" x2="32" y2="13" stroke="#ddd6fe" stroke-width="3" stroke-linecap="round" />
-        <circle class="bot-antenna" cx="32" cy="6" r="4" fill="#fde047" />
+        <line x1="32" y1="6" x2="32" y2="13" stroke="#e8d6b4" stroke-width="3" stroke-linecap="round" />
+        <circle class="bot-antenna" cx="32" cy="6" r="4" fill="#f7d070" />
         <!-- ears -->
-        <rect x="3" y="28" width="6" height="12" rx="3" fill="#a78bfa" />
-        <rect x="55" y="28" width="6" height="12" rx="3" fill="#a78bfa" />
+        <rect x="3" y="28" width="6" height="12" rx="3" fill="#d9a44b" />
+        <rect x="55" y="28" width="6" height="12" rx="3" fill="#d9a44b" />
         <!-- head -->
         <rect x="9" y="14" width="46" height="40" rx="15" fill="url(#bot-body)" />
         <!-- screen -->
         <rect x="15" y="21" width="34" height="26" rx="10" fill="#0b0b12" />
         <!-- eyes -->
         <g class="bot-eyes">
-          <circle cx="25" cy="32" r="4.2" fill="#67e8f9" />
-          <circle cx="39" cy="32" r="4.2" fill="#67e8f9" />
+          <circle cx="25" cy="32" r="4.2" fill="#f7e7c6" />
+          <circle cx="39" cy="32" r="4.2" fill="#f7e7c6" />
         </g>
         <!-- smile -->
-        <path d="M27 41 Q32 44.5 37 41" stroke="#67e8f9" stroke-width="2.4" fill="none" stroke-linecap="round" />
+        <path d="M27 41 Q32 44.5 37 41" stroke="#f7e7c6" stroke-width="2.4" fill="none" stroke-linecap="round" />
       </svg>
     </button>
   </div>
@@ -228,8 +228,8 @@ function explain(err) {
   padding: 6px;
   border: 1px solid var(--border);
   border-radius: 50%;
-  background: rgba(21, 21, 29, 0.92);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45), 0 0 0 0 rgba(139, 92, 246, 0.45);
+  background: rgba(28, 25, 22, 0.94);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45), 0 0 0 0 rgba(217, 164, 75, 0.45);
   cursor: pointer;
   animation: bot-float 4s ease-in-out infinite, bot-glow 3.6s ease-out infinite;
   transition: transform 0.2s ease;
@@ -258,8 +258,8 @@ function explain(err) {
 .bot-bubble {
   max-width: 220px;
   padding: 0.5rem 0.75rem;
-  border-radius: 14px 14px 4px 14px;
-  background: var(--bg-elevated, #1d1d27);
+  border-radius: 10px 10px 2px 10px;
+  background: var(--bg-elevated, #1c1916);
   border: 1px solid var(--border);
   color: var(--text-h);
   font-size: 0.85rem;
@@ -276,7 +276,7 @@ function explain(err) {
   padding: 1rem;
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  background: rgba(21, 21, 29, 0.97);
+  background: rgba(28, 25, 22, 0.97);
   box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55);
   display: flex;
   flex-direction: column;
@@ -408,9 +408,9 @@ function explain(err) {
 }
 
 @keyframes bot-glow {
-  0% { box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45), 0 0 0 0 rgba(139, 92, 246, 0.45); }
-  70% { box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45), 0 0 0 14px rgba(139, 92, 246, 0); }
-  100% { box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45), 0 0 0 0 rgba(139, 92, 246, 0); }
+  0% { box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45), 0 0 0 0 rgba(217, 164, 75, 0.45); }
+  70% { box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45), 0 0 0 14px rgba(217, 164, 75, 0); }
+  100% { box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45), 0 0 0 0 rgba(217, 164, 75, 0); }
 }
 
 @keyframes bot-eyes-blink {

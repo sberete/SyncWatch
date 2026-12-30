@@ -91,8 +91,8 @@ onMounted(async () => {
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(to top, var(--bg) 0%, rgba(11, 11, 16, 0.6) 35%, transparent 70%),
-    linear-gradient(to right, rgba(11, 11, 16, 0.85) 0%, transparent 65%);
+    linear-gradient(to top, var(--bg) 0%, rgba(20, 18, 15, 0.6) 35%, transparent 70%),
+    linear-gradient(to right, rgba(20, 18, 15, 0.88) 0%, transparent 65%);
 }
 
 .content {
@@ -104,10 +104,10 @@ onMounted(async () => {
   display: inline-block;
   padding: 0.2rem 0.6rem;
   margin-bottom: 0.9rem;
-  border-radius: 999px;
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
+  border-radius: 2px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--accent-hover);
   background: var(--accent-soft);
@@ -120,7 +120,7 @@ onMounted(async () => {
 
 .desc {
   margin-top: 1rem;
-  color: #d4d4de;
+  color: var(--text);
   display: -webkit-box;
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;

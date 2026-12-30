@@ -38,8 +38,8 @@ defineProps({
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(ellipse at 30% 10%, rgba(139, 92, 246, 0.3), transparent 55%),
-    radial-gradient(ellipse at 80% 90%, rgba(56, 189, 248, 0.15), transparent 50%);
+    radial-gradient(ellipse at 30% 10%, rgba(217, 164, 75, 0.14), transparent 55%),
+    radial-gradient(ellipse at 80% 90%, rgba(217, 164, 75, 0.07), transparent 50%);
 }
 
 .logo {
@@ -60,9 +60,9 @@ defineProps({
   width: 30px;
   height: 30px;
   padding: 5px;
-  fill: #fff;
+  fill: var(--accent-ink);
   background: var(--accent);
-  border-radius: 8px;
+  border-radius: 2px;
 }
 
 .card {
@@ -70,7 +70,7 @@ defineProps({
   width: 100%;
   max-width: 400px;
   padding: 2rem;
-  background: rgba(21, 21, 29, 0.85);
+  background: rgba(28, 25, 22, 0.88);
   backdrop-filter: blur(12px);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);

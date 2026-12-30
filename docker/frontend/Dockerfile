@@ -15,6 +15,7 @@ COPY --from=builder /app/dist /usr/share/nginx/html
 # like $host are left untouched) to inject BACKEND_UPSTREAM depending on the
 # mode (see docker-compose.yml / Makefile).
 COPY docker/frontend/nginx.conf.template /etc/nginx/templates/default.conf.template
+COPY docker/frontend/security-headers.conf /etc/nginx/snippets/security-headers.conf
 
 # Self-signed certificate to serve the site over HTTPS in local dev (the
 # subject requires HTTPS on every browser -> backend connection). Regenerated
