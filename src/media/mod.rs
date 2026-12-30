@@ -36,14 +36,20 @@ pub fn router()
 // to check that the films it proposes really exist. `only` restricts the
 // search to one source (the themed rows on the home page), `None` queries
 // both. A source that is down is logged and skipped, never fatal.
-pub async fn search_catalogue(client: &MediaClient, query: &str, only: Option<ProviderId>)
+pub async fn search_catalogue(
+    client: &MediaClient,
+    query: &str,
+    only: Option<ProviderId>,
+    popular: bool,
+    decade: Option<u16>,
+)
     -> Vec<MediaItem>
 {
     let wants = |provider| only.is_none_or(|wanted| wanted == provider);
 
     let (archive_res, peertube_res) = tokio::join!(
         async {
-            if wants(ProviderId::Archive) { archive::search(client, query).await } else { Ok(Vec::new()) }
+            if wants(ProviderId::Archive) { archive::search(client, query, popular, decade).await } else { Ok(Vec::new()) }
         },
         async {
             if wants(ProviderId::Peertube) { peertube::search(client, query).await } else { Ok(Vec::new()) }

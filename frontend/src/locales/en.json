@@ -43,7 +43,7 @@
       "submit": "Log in",
       "submitting": "Logging in...",
       "forgot": "Forgot your password?",
-        "noAccount": "No account?",
+      "noAccount": "No account?",
       "signupLink": "Sign up"
     },
     "signup": {
@@ -81,9 +81,18 @@
       "createAccount": "Create an account",
       "haveAccount": "I already have an account",
       "features": {
-        "legal": { "title": "100% legal", "desc": "Internet Archive and PeerTube, royalty-free content." },
-        "friends": { "title": "With friends", "desc": "Add friends and see who's online." },
-        "hosting": { "title": "No hosting", "desc": "Videos are streamed directly from their source." }
+        "legal": {
+          "title": "100% legal",
+          "desc": "Internet Archive and PeerTube, royalty-free content."
+        },
+        "friends": {
+          "title": "With friends",
+          "desc": "Add friends and see who's online."
+        },
+        "hosting": {
+          "title": "No hosting",
+          "desc": "Videos are streamed directly from their source."
+        }
       }
     },
     "rows": {
@@ -94,7 +103,10 @@
       "documentaries": "Documentaries",
       "sherlock": "Sherlock Holmes",
       "cartoons": "Classic cartoons",
-      "hitchcock": "Hitchcock"
+      "hitchcock": "Hitchcock",
+      "popular": "Most watched",
+      "silent": "The silent era",
+      "fifties": "The fifties"
     }
   },
   "hero": {
@@ -260,7 +272,9 @@
           "title": "Who we are",
           "body": "SyncWatch is an educational project built as part of the 42 curriculum. This page explains what data is collected when you use the service, why, and how it is protected."
         },
-        "dataCollected": { "title": "Data collected" },
+        "dataCollected": {
+          "title": "Data collected"
+        },
         "why": {
           "title": "Why this data is collected",
           "body": "Only to make the service work: authenticating you, displaying your profile and relationships, running shared rooms and chat, and keeping your account secure. No data is sold, rented, or shared with advertising networks or third-party trackers."
@@ -296,12 +310,30 @@
         }
       },
       "dataItems": {
-        "account": { "label": "Account", "text": "username, email address, password (hashed with Argon2, never stored in plain text), avatar if you upload one." },
-        "oauth": { "label": "Google or GitHub sign-in", "text": "the external account identifier and the email address verified by the provider, used only to create or link your SyncWatch account." },
-        "social": { "label": "Social graph", "text": "your friends list, friend requests sent or received, your online status." },
-        "rooms": { "label": "Watch rooms", "text": "the rooms you create or join, and the chat messages you send there (kept to display the room's history)." },
-        "aiBot": { "label": "Recommendation bot", "text": "the film wishes you type into it, sent to Google (Gemini) to get suggestions. Nothing else leaves: not your account, not your watch history." },
-        "technical": { "label": "Technical", "text": "a session token (hashed in the database, never stored in plain text), and standard server technical logs (IP address, request timestamps) for security purposes." }
+        "account": {
+          "label": "Account",
+          "text": "username, email address, password (hashed with Argon2, never stored in plain text), avatar if you upload one."
+        },
+        "oauth": {
+          "label": "Google or GitHub sign-in",
+          "text": "the external account identifier and the email address verified by the provider, used only to create or link your SyncWatch account."
+        },
+        "social": {
+          "label": "Social graph",
+          "text": "your friends list, friend requests sent or received, your online status."
+        },
+        "rooms": {
+          "label": "Watch rooms",
+          "text": "the rooms you create or join, and the chat messages you send there (kept to display the room's history)."
+        },
+        "aiBot": {
+          "label": "Recommendation bot",
+          "text": "the film wishes you type into it, sent to Google (Gemini) to get suggestions. Nothing else leaves: not your account, not your watch history."
+        },
+        "technical": {
+          "label": "Technical",
+          "text": "a session token (hashed in the database, never stored in plain text), and standard server technical logs (IP address, request timestamps) for security purposes."
+        }
       }
     },
     "terms": {

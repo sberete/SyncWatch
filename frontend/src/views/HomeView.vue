@@ -12,21 +12,48 @@ import { useAuth } from '../services/auth'
 const { t } = useI18n()
 const { token } = useAuth()
 
-// Featured video: Big Buck Bunny (Blender Foundation, CC-BY license) on Framatube.
-const FEATURED = { provider: 'peertube', id: '1f5bfc59-998b-41b3-9be3-e8084ad1a2a1' }
+// Twelve public-domain classics, one per week: the hero changes on its own,
+// with no cron job and nothing stored on the server. Every identifier was
+// checked against the archive's own search before being written here.
+const FEATURED = [
+  { provider: 'archive', id: 'Nosferatu_most_complete_version_93_mins.' },
+  { provider: 'archive', id: 'metropolis-1927-english-titles' },
+  { provider: 'archive', id: 'The_General_Buster_Keaton' },
+  { provider: 'archive', id: 'sherlockjr1924_201909' },
+  { provider: 'archive', id: 'Night.Of.The.Living.Dead_1080p' },
+  { provider: 'archive', id: 'his_girl_friday' },
+  { provider: 'archive', id: 'charade-1963-cary-grant-audrey-hepburn-comedy-mystery-romance-thriller-full-movie' },
+  { provider: 'archive', id: 'Detour' },
+  { provider: 'archive', id: 'TheStranger_0' },
+  { provider: 'archive', id: 'plan.-9.-from.-outer.-space.-1957' },
+  { provider: 'archive', id: 'DasKabinettdesDoktorCaligariTheCabinetofDrCaligari' },
+  { provider: 'archive', id: 'CarnivalofSouls' },
+]
+
+// ISO week number (1-53): the same week gives the same film everywhere.
+function isoWeek(date) {
+  const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()))
+  d.setUTCDate(d.getUTCDate() + 4 - (d.getUTCDay() || 7))
+  const start = Date.UTC(d.getUTCFullYear(), 0, 1)
+  return Math.ceil(((d - start) / 86400000 + 1) / 7)
+}
+
+const featured = computed(() => FEATURED[isoWeek(new Date()) % FEATURED.length])
 
 // Each row is a search targeted at one source. `query` goes to the backend
 // as-is (search terms, never translated); only `titleKey` (the displayed
 // label) follows the active locale.
+// Rows are either "popular" (the archive's own watch counts, optionally inside
+// one decade) or a keyword search. The popular ones are what turn a catalogue
+// of 30 000 films into something you can browse.
 const ROWS = [
-  { titleKey: 'home.rows.animation', query: 'blender', provider: 'peertube' },
-  { titleKey: 'home.rows.chaplin', query: 'chaplin', provider: 'archive' },
-  { titleKey: 'home.rows.era', query: 'dracula', provider: 'archive' },
-  { titleKey: 'home.rows.keaton', query: 'keaton', provider: 'archive' },
-  { titleKey: 'home.rows.documentaries', query: 'documentaire', provider: 'peertube' },
-  { titleKey: 'home.rows.sherlock', query: 'sherlock holmes', provider: 'archive' },
-  { titleKey: 'home.rows.cartoons', query: 'popeye', provider: 'archive' },
-  { titleKey: 'home.rows.hitchcock', query: 'hitchcock', provider: 'archive' },
+  { key: 'popular', titleKey: 'home.rows.popular', query: '', sort: 'popular', provider: 'archive' },
+  { key: 'silent', titleKey: 'home.rows.silent', query: '', sort: 'popular', decade: 1920, provider: 'archive' },
+  { key: 'fifties', titleKey: 'home.rows.fifties', query: '', sort: 'popular', decade: 1950, provider: 'archive' },
+  { key: 'chaplin', titleKey: 'home.rows.chaplin', query: 'chaplin', provider: 'archive' },
+  { key: 'keaton', titleKey: 'home.rows.keaton', query: 'keaton', provider: 'archive' },
+  { key: 'animation', titleKey: 'home.rows.animation', query: 'blender', provider: 'peertube' },
+  { key: 'documentaries', titleKey: 'home.rows.documentaries', query: 'documentaire', provider: 'peertube' },
 ]
 
 const rows = computed(() => ROWS.map((row) => ({ ...row, title: t(row.titleKey) })))
@@ -34,10 +61,18 @@ const rows = computed(() => ROWS.map((row) => ({ ...row, title: t(row.titleKey) 
 
 <template>
   <main v-if="token">
-    <HeroBanner :provider="FEATURED.provider" :id="FEATURED.id" />
+    <HeroBanner :provider="featured.provider" :id="featured.id" />
     <BotWidget />
     <RecommendedRow />
-    <MediaRow v-for="row in rows" :key="row.query" :title="row.title" :query="row.query" :provider="row.provider" />
+    <MediaRow
+      v-for="row in rows"
+      :key="row.key"
+      :title="row.title"
+      :query="row.query"
+      :provider="row.provider"
+      :sort="row.sort"
+      :decade="row.decade"
+    />
   </main>
 
   <main v-else class="landing">

@@ -114,7 +114,7 @@ async fn resolve(bot: &BotState, candidates: &[Candidate], picks: &mut Vec<Pick>
 {
     let searches = candidates
         .iter()
-        .map(|candidate| media::search_catalogue(&bot.media, candidate.title.trim(), None));
+        .map(|candidate| media::search_catalogue(&bot.media, candidate.title.trim(), None, false, None));
     let results = join_all(searches).await;
 
     for (candidate, items) in candidates.iter().zip(results) {

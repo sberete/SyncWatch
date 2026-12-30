@@ -11,6 +11,10 @@ const props = defineProps({
   title: { type: String, required: true },
   query: { type: String, required: true },
   provider: { type: String, default: null },
+  // "popular": rank by how much the source's own audience watches it.
+  sort: { type: String, default: null },
+  // Optional decade filter for the popular rows (1920 -> 1920-1929).
+  decade: { type: Number, default: null },
 })
 
 const { t } = useI18n()
@@ -22,7 +26,10 @@ const track = ref(null)
 // Loads this row's results once on mount.
 onMounted(async () => {
   try {
-    items.value = await searchMedia(token.value, props.query, props.provider)
+    items.value = await searchMedia(token.value, props.query, props.provider, {
+      sort: props.sort,
+      decade: props.decade,
+    })
   } catch {
     items.value = []
   } finally {
@@ -42,7 +49,7 @@ function scroll(direction) {
   <section v-if="loading || items.length > 0" class="row">
     <div class="row-head">
       <h2>{{ title }}</h2>
-      <router-link v-if="!loading" :to="{ path: '/search', query: { q: query } }" class="see-all">{{ t('media.seeAll') }}</router-link>
+      <router-link v-if="!loading && query" :to="{ path: '/search', query: { q: query } }" class="see-all">{{ t('media.seeAll') }}</router-link>
     </div>
 
     <div class="row-body">

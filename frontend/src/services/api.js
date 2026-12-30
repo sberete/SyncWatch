@@ -193,9 +193,13 @@ export function removeFriend(token, friendId) {
 }
 
 // Searches the aggregated media catalogue, optionally scoped to one provider.
-export function searchMedia(token, query, provider = null) {
+export function searchMedia(token, query, provider = null, options = {}) {
   const params = new URLSearchParams({ q: query })
   if (provider) params.set('provider', provider)
+  // "popular" rows ask the source for what people actually watch, optionally
+  // inside one decade, instead of matching a keyword.
+  if (options.sort) params.set('sort', options.sort)
+  if (options.decade) params.set('decade', String(options.decade))
 
   return request(`/media/search?${params}`, {
     headers: { Authorization: `Bearer ${token}` },

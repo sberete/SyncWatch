@@ -67,7 +67,7 @@ pub fn is_valid_id(id: &str)
 
 // Searches the feature_films collection by title and maps the results
 // to our common MediaItem shape.
-pub async fn search(client: &MediaClient, query: &str)
+pub async fn search(client: &MediaClient, query: &str, popular: bool, decade: Option<u16>)
     -> Result<Vec<MediaItem>, reqwest::Error>
 {
     // Archive search uses Lucene syntax: without sanitizing, a user could
@@ -78,24 +78,38 @@ pub async fn search(client: &MediaClient, query: &str)
         .map(|c| if c.is_alphanumeric() { c } else { ' ' })
         .collect();
     let terms = terms.split_whitespace().collect::<Vec<_>>().join(" ");
-    if terms.is_empty() {
+    // A popular row has no keyword at all: it asks for the whole collection,
+    // best-watched first. A keyword search still needs its terms.
+    if terms.is_empty() && !popular {
         return Ok(Vec::new());
     }
 
-    let lucene = format!("title:({terms}) AND mediatype:movies AND collection:feature_films");
+    let mut parts = vec![
+        "mediatype:movies".to_string(),
+        "collection:feature_films".to_string(),
+    ];
+    if let Some(first_year) = decade {
+        parts.push(format!("year:[{first_year} TO {}]", first_year + 9));
+    }
+    if !terms.is_empty() {
+        parts.push(format!("title:({terms})"));
+    }
+    let lucene = parts.join(" AND ");
     let rows = MAX_RESULTS_PER_PROVIDER.to_string();
 
-    let request = client
-        .http
-        .get(SEARCH_URL)
-        .query(&[
-            ("q", lucene.as_str()),
-            ("fl[]", "identifier"),
-            ("fl[]", "title"),
-            ("fl[]", "year"),
-            ("rows", rows.as_str()),
-            ("output", "json"),
-        ]);
+    let mut request = client.http.get(SEARCH_URL).query(&[
+        ("q", lucene.as_str()),
+        ("fl[]", "identifier"),
+        ("fl[]", "title"),
+        ("fl[]", "year"),
+        ("rows", rows.as_str()),
+        ("output", "json"),
+    ]);
+    // What the archive's own visitors watch most: a far better "what to watch
+    // tonight" signal than matching a keyword against the title.
+    if popular {
+        request = request.query(&[("sort[]", "downloads desc")]);
+    }
     let body: SearchResponse = client.get_json(request).await?;
 
     let items = body

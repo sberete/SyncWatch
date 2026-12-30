@@ -169,31 +169,9 @@ function explain(err) {
       :aria-expanded="open"
       @click="toggle"
     >
-      <svg class="bot-face" viewBox="0 0 64 64" aria-hidden="true">
-        <defs>
-          <linearGradient id="bot-body" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#ecc07a" />
-            <stop offset="100%" stop-color="#b8832f" />
-          </linearGradient>
-        </defs>
-        <!-- antenna -->
-        <line x1="32" y1="6" x2="32" y2="13" stroke="#e8d6b4" stroke-width="3" stroke-linecap="round" />
-        <circle class="bot-antenna" cx="32" cy="6" r="4" fill="#f7d070" />
-        <!-- ears -->
-        <rect x="3" y="28" width="6" height="12" rx="3" fill="#d9a44b" />
-        <rect x="55" y="28" width="6" height="12" rx="3" fill="#d9a44b" />
-        <!-- head -->
-        <rect x="9" y="14" width="46" height="40" rx="15" fill="url(#bot-body)" />
-        <!-- screen -->
-        <rect x="15" y="21" width="34" height="26" rx="10" fill="#0b0b12" />
-        <!-- eyes -->
-        <g class="bot-eyes">
-          <circle cx="25" cy="32" r="4.2" fill="#f7e7c6" />
-          <circle cx="39" cy="32" r="4.2" fill="#f7e7c6" />
-        </g>
-        <!-- smile -->
-        <path d="M27 41 Q32 44.5 37 41" stroke="#f7e7c6" stroke-width="2.4" fill="none" stroke-linecap="round" />
-      </svg>
+      <!-- A 24-frame loop of the 3D robot, pre-rendered: 27 KB instead of
+           a 150 KB WebGL library. See the .bot-sprite rule below. -->
+      <span class="bot-sprite" aria-hidden="true"></span>
     </button>
   </div>
 </template>
@@ -237,6 +215,28 @@ function explain(err) {
 
 .bot-fab:hover {
   transform: translateY(-2px) scale(1.04);
+}
+
+.bot-sprite {
+  display: block;
+  width: 44px;
+  height: 44px;
+  /* 24 frames of 128 px, scaled to 44 px each: the strip is 1056 px wide. */
+  background: url('../assets/bot-sprite.webp') 0 0 / 1056px 44px no-repeat;
+  animation: bot-loop 6s steps(24) infinite;
+}
+
+@keyframes bot-loop {
+  to {
+    background-position-x: -1056px;
+  }
+}
+
+/* Respect a reader who asked the system for less motion. */
+@media (prefers-reduced-motion: reduce) {
+  .bot-sprite {
+    animation: none;
+  }
 }
 
 .bot-face {

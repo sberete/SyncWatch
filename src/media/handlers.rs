@@ -16,9 +16,15 @@ const MAX_QUERY_LEN: usize = 100;
 
 #[derive(Deserialize)]
 pub struct SearchParams {
-    q: String,
+    // May be empty when `sort=popular`: that row asks for the collection's
+    // most-watched films rather than for a keyword.
+    q: Option<String>,
     // Optional: restricts the search to a single source (the frontend's themed rows).
     provider: Option<ProviderId>,
+    // "popular": rank by the source's own watch counts.
+    sort: Option<String>,
+    // Optional first year of a decade (1920 -> 1920-1929).
+    decade: Option<u16>,
 }
 
 // Every route requires being logged in: otherwise anyone could use our
@@ -30,14 +36,22 @@ pub struct SearchParams {
 pub async fn search(_auth: AuthUser, Extension(client): Extension<MediaClient>, Query(params): Query<SearchParams>)
     -> Result<Json<Vec<MediaItem>>, ApiError>
 {
-    let query = params.q.trim();
-    if query.is_empty() || query.len() > MAX_QUERY_LEN {
+    let popular = params.sort.as_deref() == Some("popular");
+    let query = params.q.as_deref().unwrap_or("").trim();
+    if query.len() > MAX_QUERY_LEN {
+        return Err(ApiError::BadRequest(format!(
+            "q must be between 1 and {MAX_QUERY_LEN} characters"
+        )));
+    }
+    // Only a popular row may leave the keyword empty; every other search must
+    // name what it is looking for.
+    if query.is_empty() && !popular {
         return Err(ApiError::BadRequest(format!(
             "q must be between 1 and {MAX_QUERY_LEN} characters"
         )));
     }
 
-    let items = super::search_catalogue(&client, query, params.provider).await;
+    let items = super::search_catalogue(&client, query, params.provider, popular, params.decade).await;
     Ok(Json(items))
 }
 

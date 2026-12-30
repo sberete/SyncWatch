@@ -43,7 +43,7 @@
       "submit": "Se connecter",
       "submitting": "Connexion...",
       "forgot": "Mot de passe oublié ?",
-        "noAccount": "Pas de compte ?",
+      "noAccount": "Pas de compte ?",
       "signupLink": "S'inscrire"
     },
     "signup": {
@@ -81,9 +81,18 @@
       "createAccount": "Créer un compte",
       "haveAccount": "J'ai déjà un compte",
       "features": {
-        "legal": { "title": "100 % légal", "desc": "Internet Archive et PeerTube, contenus libres de droits." },
-        "friends": { "title": "Entre amis", "desc": "Ajoutez vos amis et voyez qui est en ligne." },
-        "hosting": { "title": "Sans hébergement", "desc": "Les vidéos sont lues directement depuis leur source." }
+        "legal": {
+          "title": "100 % légal",
+          "desc": "Internet Archive et PeerTube, contenus libres de droits."
+        },
+        "friends": {
+          "title": "Entre amis",
+          "desc": "Ajoutez vos amis et voyez qui est en ligne."
+        },
+        "hosting": {
+          "title": "Sans hébergement",
+          "desc": "Les vidéos sont lues directement depuis leur source."
+        }
       }
     },
     "rows": {
@@ -94,7 +103,10 @@
       "documentaries": "Documentaires",
       "sherlock": "Sherlock Holmes",
       "cartoons": "Dessins animés d'antan",
-      "hitchcock": "Hitchcock"
+      "hitchcock": "Hitchcock",
+      "popular": "Les incontournables",
+      "silent": "Le cinéma muet",
+      "fifties": "Les années 50"
     }
   },
   "hero": {
@@ -260,7 +272,9 @@
           "title": "Qui nous sommes",
           "body": "SyncWatch est un projet pédagogique réalisé dans le cadre du cursus 42. Cette page explique quelles données sont collectées lorsque vous utilisez le service, pourquoi, et comment elles sont protégées."
         },
-        "dataCollected": { "title": "Données collectées" },
+        "dataCollected": {
+          "title": "Données collectées"
+        },
         "why": {
           "title": "Pourquoi ces données sont collectées",
           "body": "Uniquement pour faire fonctionner le service : vous authentifier, afficher votre profil et vos relations, faire fonctionner les salons partagés et le chat, et assurer la sécurité du compte. Aucune donnée n'est vendue, louée, ni partagée avec des régies publicitaires ou des traceurs tiers."
@@ -296,12 +310,30 @@
         }
       },
       "dataItems": {
-        "account": { "label": "Compte", "text": "nom d'utilisateur, adresse email, mot de passe (haché avec Argon2, jamais stocké en clair), avatar si vous en téléversez un." },
-        "oauth": { "label": "Connexion via Google ou GitHub", "text": "identifiant de compte externe et adresse email vérifiée par le fournisseur, utilisés uniquement pour créer ou relier votre compte SyncWatch." },
-        "social": { "label": "Réseau social", "text": "votre liste d'amis, les demandes d'ami envoyées ou reçues, votre statut en ligne." },
-        "rooms": { "label": "Salons de visionnage", "text": "les salons que vous créez ou rejoignez, et les messages de chat que vous y envoyez (conservés pour afficher l'historique de la salle)." },
-        "aiBot": { "label": "Bot de recommandation", "text": "les envies de films que vous lui écrivez, envoyées à Google (Gemini) pour obtenir des propositions. Rien d'autre ne part : ni votre compte, ni votre historique de visionnage." },
-        "technical": { "label": "Technique", "text": "un jeton de session (haché en base, jamais stocké en clair), et les journaux techniques standard du serveur (adresse IP, horodatage des requêtes) à des fins de sécurité." }
+        "account": {
+          "label": "Compte",
+          "text": "nom d'utilisateur, adresse email, mot de passe (haché avec Argon2, jamais stocké en clair), avatar si vous en téléversez un."
+        },
+        "oauth": {
+          "label": "Connexion via Google ou GitHub",
+          "text": "identifiant de compte externe et adresse email vérifiée par le fournisseur, utilisés uniquement pour créer ou relier votre compte SyncWatch."
+        },
+        "social": {
+          "label": "Réseau social",
+          "text": "votre liste d'amis, les demandes d'ami envoyées ou reçues, votre statut en ligne."
+        },
+        "rooms": {
+          "label": "Salons de visionnage",
+          "text": "les salons que vous créez ou rejoignez, et les messages de chat que vous y envoyez (conservés pour afficher l'historique de la salle)."
+        },
+        "aiBot": {
+          "label": "Bot de recommandation",
+          "text": "les envies de films que vous lui écrivez, envoyées à Google (Gemini) pour obtenir des propositions. Rien d'autre ne part : ni votre compte, ni votre historique de visionnage."
+        },
+        "technical": {
+          "label": "Technique",
+          "text": "un jeton de session (haché en base, jamais stocké en clair), et les journaux techniques standard du serveur (adresse IP, horodatage des requêtes) à des fins de sécurité."
+        }
       }
     },
     "terms": {
