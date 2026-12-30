@@ -71,12 +71,11 @@ pub async fn search_catalogue(
     // One key per distinct question: two visitors asking for the same row
     // share one upstream call.
     let cache_key = format!("{query}|{only:?}|{popular}|{decade:?}");
-    if let Ok(cache) = search_cache().lock() {
-        if let Some((at, items)) = cache.get(&cache_key) {
-            if at.elapsed() < SEARCH_CACHE_TTL {
-                return items.clone();
-            }
-        }
+    if let Ok(cache) = search_cache().lock()
+        && let Some((at, items)) = cache.get(&cache_key)
+        && at.elapsed() < SEARCH_CACHE_TTL
+    {
+        return items.clone();
     }
 
     let (archive_res, peertube_res) = tokio::join!(
@@ -97,13 +96,13 @@ pub async fn search_catalogue(
     }
     // Stored only once the sources answered: a failure is never cached, so
     // the next visitor gets a real retry.
-    if !items.is_empty() {
-        if let Ok(mut cache) = search_cache().lock() {
-            if cache.len() >= SEARCH_CACHE_MAX_ENTRIES {
-                cache.clear();
-            }
-            cache.insert(cache_key, (Instant::now(), items.clone()));
+    if !items.is_empty()
+        && let Ok(mut cache) = search_cache().lock()
+    {
+        if cache.len() >= SEARCH_CACHE_MAX_ENTRIES {
+            cache.clear();
         }
+        cache.insert(cache_key, (Instant::now(), items.clone()));
     }
     items
 }
