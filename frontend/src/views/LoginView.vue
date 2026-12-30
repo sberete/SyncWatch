@@ -60,6 +60,7 @@ async function handleSubmit() {
         {{ submitting ? t('auth.login.submitting') : t('auth.login.submit') }}
       </button>
     </form>
+    <p class="switch muted"><router-link to="/forgot-password">{{ t('auth.login.forgot') }}</router-link></p>
     <OAuthButtons />
     <p class="switch muted">{{ t('auth.login.noAccount') }} <router-link to="/signup">{{ t('auth.login.signupLink') }}</router-link></p>
   </AuthCard>

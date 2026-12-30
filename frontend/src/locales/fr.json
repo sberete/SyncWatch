@@ -15,6 +15,26 @@
     "languageSwitcher": "Changer de langue"
   },
   "auth": {
+    "forgot": {
+      "title": "Mot de passe oublié",
+      "subtitle": "Indiquez l'adresse du compte : un lien permet d'en choisir un nouveau.",
+      "email": "Adresse e-mail",
+      "submit": "Envoyer le lien",
+      "submitting": "Envoi...",
+      "sent": "Si un compte existe pour cette adresse, un lien valable une heure vient d'être généré. Sans serveur mail sur cette installation, le lien s'écrit dans les journaux du backend.",
+      "back": "Retour à la connexion"
+    },
+    "reset": {
+      "title": "Nouveau mot de passe",
+      "subtitle": "Choisissez un mot de passe d'au moins 8 caractères. Toutes vos sessions seront déconnectées.",
+      "password": "Nouveau mot de passe",
+      "confirm": "Confirmer le mot de passe",
+      "submit": "Enregistrer le mot de passe",
+      "submitting": "Enregistrement...",
+      "mismatch": "Les deux mots de passe ne correspondent pas.",
+      "done": "Mot de passe enregistré. Vous pouvez vous connecter.",
+      "login": "Aller à la connexion"
+    },
     "login": {
       "title": "Connexion",
       "subtitle": "Content de vous revoir.",
@@ -22,7 +42,8 @@
       "password": "Mot de passe",
       "submit": "Se connecter",
       "submitting": "Connexion...",
-      "noAccount": "Pas de compte ?",
+      "forgot": "Mot de passe oublié ?",
+        "noAccount": "Pas de compte ?",
       "signupLink": "S'inscrire"
     },
     "signup": {

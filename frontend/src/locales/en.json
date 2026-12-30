@@ -15,6 +15,26 @@
     "languageSwitcher": "Change language"
   },
   "auth": {
+    "forgot": {
+      "title": "Forgot your password",
+      "subtitle": "Give the account's address and a link lets you choose a new one.",
+      "email": "Email address",
+      "submit": "Send the link",
+      "submitting": "Sending...",
+      "sent": "If an account exists for this address, a link valid for one hour has just been created. This installation has no mail server, so the link is written to the backend logs.",
+      "back": "Back to sign in"
+    },
+    "reset": {
+      "title": "New password",
+      "subtitle": "Pick a password of at least 8 characters. Every session will be signed out.",
+      "password": "New password",
+      "confirm": "Confirm the password",
+      "submit": "Save the password",
+      "submitting": "Saving...",
+      "mismatch": "The two passwords do not match.",
+      "done": "Password saved. You can sign in.",
+      "login": "Go to sign in"
+    },
     "login": {
       "title": "Log in",
       "subtitle": "Good to see you again.",
@@ -22,7 +42,8 @@
       "password": "Password",
       "submit": "Log in",
       "submitting": "Logging in...",
-      "noAccount": "No account?",
+      "forgot": "Forgot your password?",
+        "noAccount": "No account?",
       "signupLink": "Sign up"
     },
     "signup": {

@@ -8,6 +8,7 @@ mod handlers;
 mod oauth;
 pub(crate) mod password;
 pub mod rate_limit;
+mod reset;
 pub(crate) mod session;
 
 use axum::routing::{get, post};
@@ -28,6 +29,8 @@ pub fn router()
         .route("/signup", post(handlers::signup))
         .route("/login", post(handlers::login))
         .route("/logout", post(handlers::logout))
+        .route("/forgot-password", post(reset::forgot_password))
+        .route("/reset-password", post(reset::reset_password))
         .route("/oauth/providers", get(oauth::providers))
         .route("/oauth/{provider}/start", get(oauth::start))
         .route("/oauth/{provider}/callback", get(oauth::callback))

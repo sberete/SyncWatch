@@ -5,6 +5,8 @@ import { createRouter, createWebHistory } from 'vue-router'
 import FriendsView from '../views/FriendsView.vue'
 import HomeView from '../views/HomeView.vue'
 import LoginView from '../views/LoginView.vue'
+import ForgotPasswordView from '../views/ForgotPasswordView.vue'
+import ResetPasswordView from '../views/ResetPasswordView.vue'
 import OAuthCallbackView from '../views/OAuthCallbackView.vue'
 import ProfileView from '../views/ProfileView.vue'
 import SignupView from '../views/SignupView.vue'
@@ -19,6 +21,10 @@ const router = createRouter({
     { path: '/', component: HomeView },
     { path: '/login', component: LoginView, meta: { guestOnly: true, bare: true } },
     { path: '/signup', component: SignupView, meta: { guestOnly: true, bare: true } },
+    { path: '/forgot-password', component: ForgotPasswordView, meta: { guestOnly: true, bare: true } },
+    // No guestOnly here: someone already signed in on this device may still
+    // be following a link sent to another one.
+    { path: '/reset-password', component: ResetPasswordView, meta: { bare: true } },
     { path: '/oauth/callback', component: OAuthCallbackView, meta: { bare: true } },
     { path: '/profile', component: ProfileView, meta: { requiresAuth: true } },
     { path: '/friends', component: FriendsView, meta: { requiresAuth: true } },

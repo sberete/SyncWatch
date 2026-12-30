@@ -35,9 +35,9 @@ Key features:
   42 submission on `main` also ships Spanish, see the note below)
 - Privacy Policy and Terms of Service pages
 - Account security: change your password (which signs out every other
-  session), delete your account and everything attached to it, and a set of
-  hardening headers (CSP, X-Frame-Options, Referrer-Policy, HSTS) on every
-  response
+  session), a single-use password-reset link, delete your account and
+  everything attached to it, and a set of hardening headers (CSP,
+  X-Frame-Options, Referrer-Policy, HSTS) on every response
 - The whole site served over HTTPS behind an nginx reverse proxy
 
 > **Note on this branch**: `deploy-prod` is the version that goes online. It is
@@ -140,6 +140,21 @@ runs, so a `make up` left running elsewhere gets cut without warning.
 cargo test                 # unit tests, no database needed
 cargo test -- --ignored    # + integration tests (needs the database running)
 ```
+
+### Password reset
+
+This project has no mail server, so the "forgot my password" link is written
+to the backend log instead of being sent:
+
+```bash
+make up
+docker compose logs backend | grep reset-password
+```
+
+The link is valid for one hour and works once; using it signs out every
+device. To send it by email instead, replace the `log::info!` call in
+`src/auth/reset.rs` with an SMTP send: the single-use hashed token, its
+expiry and the rate limit are already in place around it.
 
 ## Resources
 
