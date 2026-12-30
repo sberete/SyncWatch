@@ -1,4 +1,4 @@
-*This project has been created as part of the 42 curriculum by sberete, ifadhli, ibarbouc, atoumi, ssadi-ou.*
+*This project was created as part of the 42 curriculum by Salim Berete (sberete).*
 
 # SyncWatch
 
@@ -196,15 +196,23 @@ pair-programming assistant, not as an autonomous author:
   those exercises were written and coded entirely by me, with the AI only
   providing the prompts, never the solutions.
 
-## Team Information
+## Author and credits
 
-| Member | Roles | Responsibilities |
-|---|---|---|
-| sberete | Product Owner, Developer | Core application: account system, OAuth, social features, video catalogue, real-time rooms/chat, recommendations, notifications, i18n, search, styling, testing, and base infrastructure |
-| ibarbouc | Technical Lead, Developer | Devops/observability track: health check and status page, automated backups and disaster-recovery restore procedure, Prometheus/Grafana monitoring |
-| ifadhli | Project Manager, Developer | Personal video upload (the `videos` table exists in the first migration but is currently unused, see "Database Schema") |
-| atoumi | Developer | Improvements to the external video catalogue aggregation (Internet Archive / PeerTube, `src/media`) |
-| ssadi-ou | Developer | Backend/Docker infrastructure and configuration |
+SyncWatch is my project: I designed it, made the product and architecture
+calls, and wrote the application in this repository. The git history is
+the record of what was done and when.
+
+One teammate built two of the bonus modules. They are credited here
+rather than folded into my own work:
+
+| Contributor | Contribution |
+|---|---|
+| Salim Berete (sberete) | Author. Product, architecture, and the application: account system, OAuth, social features, video catalogue, real-time rooms/chat, recommendations, notifications, i18n, search, styling, testing, and the base infrastructure |
+| Imran Barbouch (ibarbouc) | The two devops bonus modules: the Prometheus/Grafana monitoring stack, and the health check, status page, automated backups and disaster-recovery procedures |
+
+The first weeks of the school project also saw teammates' commits on the
+initial Docker/Compose and Cargo setup and an early version of the media
+module; that history is still in the repository.
 
 ## Project Management
 
@@ -341,9 +349,9 @@ Notes:
 
 ## Features List
 
-Features below were designed and implemented by sberete, except the
-status page which is Imran's (see "Team Information" and "Individual
-Contributions").
+Features below were designed and implemented by me, except the
+status page, monitoring and backup work which is Imran's (see "Author
+and credits" and "Individual Contributions").
 
 | Feature | Description |
 |---|---|
@@ -482,9 +490,9 @@ the uploads, and restarts the backend even if the restore fails
 
 ## Individual Contributions
 
-Breakdown by area, per contributor (see "Team Information").
+Breakdown by area, per contributor (see "Author and credits").
 
-### sberete
+### Salim Berete (sberete)
 
 - **Backend foundations**: Axum server setup, PostgreSQL pool, migrations,
   modular routing (`src/routes`), the `ApiError` → HTTP response mapping.
@@ -541,7 +549,7 @@ Breakdown by area, per contributor (see "Team Information").
   `docker/grafana`), backend instrumentation (`src/monitoring/mod.rs`),
   and the live room-count gauges published from `src/ws/registry.rs`.
 
-**Challenges faced and how they were resolved** (sberete's part):
+**Challenges faced and how they were resolved** (my part):
 - *Choosing Rust mid-piscine without prior experience in the language*:
   resolved by completing a dedicated set of warm-up exercises covering
   ownership, borrowing, traits, and error handling before writing any
