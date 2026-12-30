@@ -9,10 +9,14 @@ use super::{gemini, BotState};
 use crate::errors::ApiError;
 use crate::media::{self, ProviderId};
 
-// How many titles we ask for, and how many we finally show. The margin
-// covers the proposals that turn out not to be in the catalogue.
-const CANDIDATES: usize = 6;
+// How many titles we ask for per call, and how many we finally show. The
+// margin covers the proposals that turn out not to be in the catalogue.
+const CANDIDATES: usize = 9;
 const PICKS: usize = 3;
+// At most two calls to the model: if too few proposals were found in the
+// catalogue, one more round asks for others rather than showing a short
+// list.
+const ROUNDS: usize = 2;
 const MAX_WISHES: usize = 300;
 
 // One proposal as the model returns it.
@@ -57,31 +61,74 @@ pub async fn suggest(bot: &BotState, wishes: &str, locale: &str)
         .as_deref()
         .ok_or_else(|| ApiError::Unavailable("bot_not_configured".into()))?;
 
-    let answer = gemini::generate(&bot.http, &bot.model, key, &prompt(wishes, locale))
-        .await
-        .map_err(|err| {
-            log::warn!("bot: gemini call failed: {err}");
-            ApiError::BadGateway("bot_unavailable".into())
-        })?;
+    let mut picks: Vec<Pick> = Vec::new();
+    let mut proposed: Vec<String> = Vec::new();
 
-    let candidates = parse(&answer)?.into_iter().take(CANDIDATES).collect::<Vec<_>>();
+    for round in 0..ROUNDS {
+        let prompt = prompt(wishes, locale, &proposed);
+        let answer = match gemini::generate(&bot.http, &bot.model, key, &prompt).await {
+            Ok(answer) => answer,
+            // A failed second round keeps the picks already found.
+            Err(err) if round > 0 => {
+                log::warn!("bot: second gemini call failed: {err}");
+                break;
+            }
+            Err(err) => {
+                log::warn!("bot: gemini call failed: {err}");
+                return Err(ApiError::BadGateway("bot_unavailable".into()));
+            }
+        };
 
-    // All the catalogue searches at once: archive.org can take a few
-    // seconds, and doing them one by one would make the bot feel broken.
+        let candidates = match parse(&answer) {
+            Ok(candidates) => candidates,
+            Err(err) if round > 0 => {
+                log::warn!("bot: unparsable second answer: {err:?}");
+                break;
+            }
+            Err(err) => return Err(err),
+        };
+        if candidates.is_empty() {
+            break;
+        }
+        proposed.extend(candidates.iter().map(|candidate| candidate.title.clone()));
+
+        resolve(bot, &candidates, &mut picks).await;
+        if picks.len() >= PICKS {
+            break;
+        }
+    }
+
+    if picks.is_empty() {
+        // Everything the model proposed is absent from the catalogue: an
+        // honest answer rather than inventing films.
+        return Err(ApiError::BadGateway("bot_no_match".into()));
+    }
+    picks.truncate(PICKS);
+    Ok(picks)
+}
+
+// Looks every proposal up in the catalogue, all at once (archive.org can
+// take a few seconds; doing them one by one would make the bot feel
+// broken), and appends the ones that really exist.
+async fn resolve(bot: &BotState, candidates: &[Candidate], picks: &mut Vec<Pick>)
+{
     let searches = candidates
         .iter()
         .map(|candidate| media::search_catalogue(&bot.media, candidate.title.trim(), None));
     let results = join_all(searches).await;
 
-    let mut picks: Vec<Pick> = Vec::new();
-    for (candidate, items) in candidates.into_iter().zip(results) {
+    for (candidate, items) in candidates.iter().zip(results) {
         let Some(item) = items
             .into_iter()
-            .filter(|item| title_matches(&candidate.title, &item.title))
+            .filter(|item| {
+                title_matches(&candidate.title, candidate.year, &item.title, item.year)
+            })
             .max_by_key(|item| year_score(candidate.year, item.year))
         else {
+            // Not in the catalogue: dropped, never guessed.
             continue;
         };
+
         // Two proposals can land on the same film: keep it once.
         if picks.iter().any(|pick| pick.provider == item.provider && pick.id == item.id) {
             continue;
@@ -95,33 +142,37 @@ pub async fn suggest(bot: &BotState, wishes: &str, locale: &str)
             why: candidate.why.trim().to_string(),
         });
         if picks.len() == PICKS {
-            break;
+            return;
         }
     }
-
-    if picks.is_empty() {
-        // Everything the model proposed is absent from the catalogue: an
-        // honest answer rather than inventing films.
-        return Err(ApiError::BadGateway("bot_no_match".into()));
-    }
-    Ok(picks)
 }
 
 // The instructions sent to the model. Kept short: a long prompt costs
 // tokens and buys nothing here.
-fn prompt(wishes: &str, locale: &str)
+fn prompt(wishes: &str, locale: &str, already: &[String])
     -> String
 {
     let language = if locale == "en" { "English" } else { "French" };
+
+    let repeat = if already.is_empty() {
+        String::new()
+    } else {
+        format!(
+            "\nDo not propose any of these again: {}.\n",
+            already.join(", ")
+        )
+    };
+
     format!(
         "You run the film-picking bot of SyncWatch, a site that only streams legal, free \
          video: public-domain classics, Creative Commons films and documentaries from \
          Internet Archive and PeerTube.\n\n\
-         What the audience wants: \"{wishes}\"\n\n\
+         What the audience wants: \"{wishes}\"\n{repeat}\n\
          Suggest {CANDIDATES} films or documentaries that really exist and are commonly \
          found in those catalogues. Favour classics, public-domain titles and well-known \
-         documentaries. For each: the exact title, the year, and a short reason (12 words \
-         maximum) that answers the request.\n\n\
+         documentaries. Use the exact original title of the film, without adding the year \
+         to it. For each: the title, the year, and a short reason (12 words maximum) that \
+         answers the request.\n\n\
          Answer with JSON only, no text around it, in this exact shape:\n\
          {{\"picks\":[{{\"title\":\"Metropolis\",\"year\":1927,\"why\":\"...\"}}]}}\n\
          Write the reasons in {language}."
@@ -144,6 +195,44 @@ fn parse(answer: &str)
     Ok(parsed.picks)
 }
 
+// Is this catalogue entry the film the model meant?
+//
+// The title must match from the first word (catalogue titles often append
+// the year, the studio, "Free Download..."): a plain substring test is not
+// enough, it made "The Kid" match "Billy The Kid (1944) FRONTIER OUTLAWS".
+// When both years are known they must agree too.
+fn title_matches(wanted: &str, wanted_year: Option<i32>, found: &str, found_year: Option<i32>)
+    -> bool
+{
+    let wanted_words = words(wanted);
+    let found_words = words(found);
+    if wanted_words.is_empty() || found_words.is_empty() {
+        return false;
+    }
+
+    // A single short word matches far too much ("Up", "It", "The Kid").
+    if wanted_words.len() == 1 && wanted_words[0].len() < 4 {
+        return false;
+    }
+
+    if !(starts_with(&found_words, &wanted_words) || starts_with(&wanted_words, &found_words)) {
+        return false;
+    }
+
+    match (wanted_year, found_year) {
+        // One year of tolerance: release year vs catalogue date.
+        (Some(wanted_year), Some(found_year)) => (wanted_year - found_year).abs() <= 1,
+        _ => true,
+    }
+}
+
+// True when `haystack` begins with all of `prefix`.
+fn starts_with(haystack: &[String], prefix: &[String])
+    -> bool
+{
+    prefix.len() <= haystack.len() && haystack[..prefix.len()] == *prefix
+}
+
 // Between two catalogue entries carrying the same title, the one from the
 // year the model meant is the right one.
 fn year_score(wanted: Option<i32>, found: Option<i32>)
@@ -156,52 +245,71 @@ fn year_score(wanted: Option<i32>, found: Option<i32>)
     }
 }
 
-// Catalogue titles are long ("Nosferatu (1922) : Free Download, Borrow,
-// and Streaming"), so a substring test in either direction is enough to
-// know we are looking at the same film.
-fn title_matches(wanted: &str, found: &str)
-    -> bool
-{
-    let wanted = normalize(wanted);
-    let found = normalize(found);
-    wanted.len() >= 4 && (found.contains(&wanted) || wanted.contains(&found))
-}
-
-// Lowercase, and everything that is not a letter or a digit becomes a
-// space: "L'Atalante (1934)" and "l atalante 1934" then compare equal.
-fn normalize(text: &str)
-    -> String
+// Lowercase words, punctuation removed: "L'Atalante (1934)" becomes
+// ["l", "atalante", "1934"], the same shape as the catalogue's title.
+fn words(text: &str)
+    -> Vec<String>
 {
     let lowered: String = text.chars().flat_map(char::to_lowercase).collect();
     lowered
         .split(|c: char| !c.is_alphanumeric())
         .filter(|word| !word.is_empty())
-        .collect::<Vec<_>>()
-        .join(" ")
+        .map(str::to_string)
+        .collect()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    // Catalogue titles are noisy: punctuation, year, marketing text.
     #[test]
-    fn normalize_drops_punctuation_and_case() {
-        assert_eq!(normalize("L'Atalante (1934)"), "l atalante 1934");
-        assert_eq!(normalize("  METROPOLIS  "), "metropolis");
+    fn words_drop_punctuation_and_case() {
+        assert_eq!(words("L'Atalante (1934)"), vec!["l", "atalante", "1934"]);
+        assert_eq!(words("  METROPOLIS  "), vec!["metropolis"]);
     }
 
-    // The match is deliberately loose in both directions.
+    // The real failure: "The Kid" (Chaplin) must not become a western.
     #[test]
-    fn title_matches_accepts_long_catalogue_titles() {
+    fn rejects_a_title_that_only_appears_in_the_middle() {
+        assert!(!title_matches(
+            "The Kid",
+            Some(1921),
+            "Billy The Kid ( 1944) FRONTIER OUTLAWS",
+            Some(1944)
+        ));
+        assert!(!title_matches(
+            "The Kid",
+            None,
+            "Billy The Kid ( 1944) FRONTIER OUTLAWS",
+            None
+        ));
+    }
+
+    #[test]
+    fn accepts_catalogue_titles_that_start_with_the_film() {
         assert!(title_matches(
             "Nosferatu",
-            "Nosferatu (1922) : Free Download, Borrow, and Streaming"
+            Some(1922),
+            "Nosferatu (1922) : Free Download, Borrow, and Streaming",
+            Some(1922)
         ));
-        assert!(title_matches("Metropolis 1927", "Metropolis"));
-        assert!(!title_matches("Metropolis", "Nosferatu"));
-        // Too short to be meaningful: refused rather than matching everything.
-        assert!(!title_matches("Up", "Up in the Air"));
+        assert!(title_matches("The Kid", Some(1921), "The Kid (1921)", Some(1921)));
+        // The model sometimes keeps the year in its title.
+        assert!(title_matches("Metropolis 1927", None, "Metropolis (1927)", Some(1927)));
+        // The catalogue entry is a shorter form of what the model wrote.
+        assert!(title_matches("Nosferatu 1922", None, "Nosferatu", None));
+    }
+
+    // Same title, wrong decade: dropped.
+    #[test]
+    fn rejects_a_different_film_with_the_same_title() {
+        assert!(!title_matches("The Kid", Some(1921), "The Kid", Some(1999)));
+    }
+
+    // Too short to mean anything on its own.
+    #[test]
+    fn rejects_single_short_words() {
+        assert!(!title_matches("Up", None, "Up in the Air", None));
     }
 
     #[test]

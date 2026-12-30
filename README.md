@@ -307,12 +307,15 @@ the chat by a `cinebot` service account).
 
 How it works, in three steps:
 
-1. the wishes go to Gemini, which proposes six titles with a one-line reason
+1. the wishes go to Gemini, which proposes nine titles with a one-line reason
    each — the model is only allowed to *propose*;
 2. every title is searched in the real catalogue (Internet Archive and
-   PeerTube) and kept only if it is actually there, so the bot can never
-   invent a film the site cannot play;
-3. the first three matches are returned with the model's reason.
+   PeerTube) and kept only if that exact film is there: the title has to match
+   from its first word and the years have to agree, so "The Kid" cannot turn
+   into "Billy The Kid (1944) FRONTIER OUTLAWS";
+3. the first three matches are returned with the model's reason; if fewer than
+   three matched, one more round asks for other titles instead of padding the
+   list.
 
 Caps: 5 requests per minute per user, 150 per day for the whole site.
 Without `GEMINI_API_KEY` the bot stays visible and answers "not configured";
