@@ -144,18 +144,28 @@ onMounted(async () => {
   }
   checking.value = false
 
+  // Join first: the backend only serves a room's history to its members,
+  // and joining over the WebSocket is what makes us one.
+  socket.connect()
+  socket.joinRoom(roomCode.value)
+})
+
+// Loads the past messages once the room state arrives (i.e. once we are
+// really in). Before that the request would be refused, which is the
+// point: a 6-digit code is not a password.
+const stopWatchRoom = watch(room, async (current) => {
+  if (!current) return
+  stopWatchRoom()
   try {
     const recent = await listRoomMessages(token.value, roomCode.value)
     history.value = recent.reverse()
   } catch {
     // History is secondary: if it fails, live chat still works.
   }
-
-  socket.connect()
-  socket.joinRoom(roomCode.value)
 })
 
 onBeforeUnmount(() => {
+  stopWatchRoom()
   sync.stop()
   socket.leaveRoom()
   socket.close()
@@ -332,6 +342,9 @@ function leaveToLobby() {
   justify-content: space-between;
   gap: 1rem;
   margin-bottom: 1.5rem;
+  /* On a phone the two buttons no longer fit next to the title: they drop
+     to the next line instead of pushing the page 40px wider. */
+  flex-wrap: wrap;
 }
 
 .not-found {
@@ -346,6 +359,7 @@ function leaveToLobby() {
 
 .room-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
   flex-shrink: 0;
 }

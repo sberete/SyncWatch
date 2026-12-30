@@ -1,0 +1,59 @@
+# Everything that must stay true before a change reaches the site.
+#
+# Deliberately short: the checks a reviewer would expect on a Rust + Vue
+# project, fast enough to run on every push. No `cargo fmt --check`: the
+# backend follows its own brace style, and rustfmt would rewrite every
+# file - a formatting-only diff would bury the real changes.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  backend:
+    name: Backend - clippy and tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+
+      # Compiling axum + sqlx from scratch on every run would take minutes.
+      - uses: Swatinem/rust-cache@v2
+
+      # -D warnings: a warning is a future bug, and it is free to fix now.
+      - name: Clippy
+        run: cargo clippy --all-targets -- -D warnings
+
+      # The one test that needs PostgreSQL is #[ignore]d; everything else
+      # (parsing, scoring, the film bot's matching) runs without a database.
+      - name: Tests
+        run: cargo test --all-targets
+
+  frontend:
+    name: Frontend - build and dependency audit
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - run: npm ci
+
+      - name: Build
+        run: npm run build
+
+      # Blocks on a known-vulnerable production dependency. Dev-only ones
+      # (vite and friends) are reported but not blocking.
+      - name: Audit
+        run: npm audit --omit=dev --audit-level=high

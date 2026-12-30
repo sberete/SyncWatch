@@ -11,6 +11,10 @@
   --text-h: #f4f4f8;
   --accent: #8b5cf6;
   --accent-hover: #a78bfa;
+  /* Solid fills (buttons, badges) need a darker violet: white text on
+     #8b5cf6 is 4.2:1, just under the WCAG AA minimum of 4.5:1. This one
+     gives 5.7:1 and stays the same colour family. */
+  --accent-solid: #7c3aed;
   --accent-soft: rgba(139, 92, 246, 0.15);
   --danger: #f87171;
   --success: #4ade80;
@@ -119,12 +123,12 @@ img {
 }
 
 .btn-primary {
-  background: var(--accent);
+  background: var(--accent-solid);
   color: #fff;
 }
 
 .btn-primary:hover {
-  background: var(--accent-hover);
+  background: var(--accent);
 }
 
 .btn-ghost {

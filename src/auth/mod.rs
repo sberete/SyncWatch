@@ -15,6 +15,7 @@ use axum::Router;
 use sqlx::PgPool;
 
 pub use extractor::AuthUser;
+pub(crate) use handlers::client_ip;
 pub use oauth::OAuthConfig;
 pub use rate_limit::LoginRateLimiter;
 pub use session::validate_session;

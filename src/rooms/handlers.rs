@@ -3,13 +3,13 @@
 // metadata, and paging through its chat history.
 
 use axum::extract::{Path, Query, State};
-use axum::http::StatusCode;
-use axum::Json;
+use axum::http::{HeaderMap, StatusCode};
+use axum::{Extension, Json};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 
-use crate::auth::AuthUser;
+use crate::auth::{AuthUser, LoginRateLimiter, client_ip};
 use crate::errors::ApiError;
 use crate::notifications;
 
@@ -74,6 +74,9 @@ impl From<MessageRow> for ChatMessageView {
 }
 
 const MAX_CODE_ATTEMPTS: u32 = 5;
+// Room lookups per minute and per IP: a 6-digit code is short enough to
+// try in a loop, so the REST side is throttled like the login form.
+const MAX_LOOKUPS_PER_MINUTE: u32 = 30;
 
 // Generates a random 6-digit room code (as a zero-padded string).
 fn random_code() -> String {
@@ -156,9 +159,19 @@ async fn notify_friends_of_new_room(pool: &PgPool, owner_id: i64, room: &RoomVie
 }
 
 // Looks up a room's metadata by its public code.
-pub async fn get_room(_auth: AuthUser, State(pool): State<PgPool>, Path(code): Path<String>)
+pub async fn get_room(
+    _auth: AuthUser,
+    State(pool): State<PgPool>,
+    Extension(limiter): Extension<LoginRateLimiter>,
+    headers: HeaderMap,
+    Path(code): Path<String>,
+)
     -> Result<Json<RoomView>, ApiError>
 {
+    if !limiter.allow_up_to(&format!("room_lookup:{}", client_ip(&headers)), MAX_LOOKUPS_PER_MINUTE) {
+        return Err(ApiError::TooManyRequests("too many room lookups, slow down".into()));
+    }
+
     let room: RoomView = sqlx::query_as("SELECT code, name, owner_id, created_at FROM rooms WHERE code = $1")
         .bind(&code)
         .fetch_optional(&pool)
@@ -169,15 +182,39 @@ pub async fn get_room(_auth: AuthUser, State(pool): State<PgPool>, Path(code): P
     Ok(Json(room))
 }
 
+// True only for someone who actually joined this room (the WebSocket join
+// writes the row). The same answer is returned whether the room does not
+// exist or we are simply not a member, so codes cannot be probed.
+async fn ensure_member(pool: &PgPool, code: &str, user_id: i64)
+    -> Result<(), ApiError>
+{
+    let member: Option<i32> = sqlx::query_scalar(
+        "SELECT 1 FROM room_members m
+         JOIN rooms r ON r.id = m.room_id
+         WHERE r.code = $1 AND m.user_id = $2",
+    )
+    .bind(code)
+    .bind(user_id)
+    .fetch_optional(pool)
+    .await
+    .map_err(|_| ApiError::Internal)?;
+
+    member.map(|_| ()).ok_or_else(|| ApiError::NotFound("room not found".into()))
+}
+
 // Pages through a room's chat history, newest first, optionally before a given message id.
 pub async fn list_messages(
-    _auth: AuthUser,
+    auth: AuthUser,
     State(pool): State<PgPool>,
     Path(code): Path<String>,
     Query(params): Query<ListMessagesParams>,
 )
     -> Result<Json<Vec<ChatMessageView>>, ApiError>
 {
+    // A room's chat is only for the people who joined it: the 6-digit
+    // code is not a password.
+    ensure_member(&pool, &code, auth.user_id).await?;
+
     let limit = params.limit.unwrap_or(50).clamp(1, 100);
 
     let rows: Vec<MessageRow> = sqlx::query_as(

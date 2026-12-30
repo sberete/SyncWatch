@@ -229,6 +229,20 @@ async fn handle_join(
     let outcome = state.rooms.join(room_id, &code, &name, owner_id, user.clone(), tx.clone());
     *current_room = Some((room_id, owner_id));
 
+    // Durable membership: the REST routes use it to decide who may read
+    // this room's history (the registry above only knows who is connected
+    // right now). Best-effort, like the other bookkeeping here.
+    if let Err(err) = sqlx::query(
+        "INSERT INTO room_members (room_id, user_id) VALUES ($1, $2) ON CONFLICT DO NOTHING",
+    )
+    .bind(room_id)
+    .bind(user.id)
+    .execute(&state.pool)
+    .await
+    {
+        log::warn!("failed to record membership of user {} in room {room_id}: {err}", user.id);
+    }
+
     broadcast(&outcome.notify_others, &ServerMessage::RoomMemberJoined { user: user.clone() });
     send(
         tx,

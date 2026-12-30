@@ -192,7 +192,7 @@ fn dummy_password_hash() -> &'static str
 // this deployment. "unknown" groups together calls that bypass it (e.g.
 // curl straight to the backend port in native dev) into a single bucket
 // instead of crashing.
-fn client_ip(headers: &HeaderMap)
+pub(crate) fn client_ip(headers: &HeaderMap)
     -> String
 {
     headers
