@@ -53,7 +53,14 @@ const filtered = computed(() => {
           <!-- The archive's own image is often a title card rather than a
                poster: used as a dark backdrop with the title set over it, it
                reads as a programme card instead of a broken picture. -->
-          <span class="catalogue-poster" :style="{ backgroundImage: `url(${catalogueItem(film).thumbnail})` }">
+          <span class="catalogue-poster">
+            <img
+              class="catalogue-image"
+              :src="catalogueItem(film).thumbnail"
+              alt=""
+              loading="lazy"
+              decoding="async"
+            />
             <span class="catalogue-title">{{ film.title }}</span>
             <span v-if="film.year" class="catalogue-year">{{ film.year }}</span>
           </span>
@@ -124,8 +131,6 @@ const filtered = computed(() => {
   border-radius: 2px;
   border: 1px solid var(--border);
   background-color: var(--bg-elevated);
-  background-size: cover;
-  background-position: center;
   overflow: hidden;
   transition: border-color 0.2s;
 }
@@ -136,6 +141,14 @@ const filtered = computed(() => {
   position: absolute;
   inset: 0;
   background: linear-gradient(to top, rgba(10, 8, 6, 0.94) 0%, rgba(10, 8, 6, 0.55) 42%, rgba(10, 8, 6, 0.25) 100%);
+}
+
+.catalogue-image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .catalogue-card:hover .catalogue-poster {

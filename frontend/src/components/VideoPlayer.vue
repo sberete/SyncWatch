@@ -42,7 +42,21 @@ function load() {
 
 onMounted(load)
 watch(() => [props.src, props.kind], load)
-onBeforeUnmount(() => hls?.destroy())
+
+// Leaving the page must stop the sound: unmounting a <video> is not enough,
+// a media element that is still referenced keeps playing (that is how a film
+// carried on over the home page). Pause, then drop the source so the browser
+// also aborts the download instead of finishing it in the background.
+onBeforeUnmount(() => {
+  hls?.destroy()
+  hls = null
+  const el = video.value
+  if (el) {
+    el.pause()
+    el.removeAttribute('src')
+    el.load()
+  }
+})
 
 // Exposes the <video> element: room playback sync will need it.
 defineExpose({ video })

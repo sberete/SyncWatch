@@ -9,7 +9,9 @@ mod archive;
 mod handlers;
 mod peertube;
 
-use std::time::Duration;
+use std::collections::HashMap;
+use std::sync::{Mutex, OnceLock};
+use std::time::{Duration, Instant};
 
 use axum::routing::get;
 use axum::Router;
@@ -22,6 +24,25 @@ use sqlx::PgPool;
 const HTTP_TIMEOUT: Duration = Duration::from_secs(12);
 const RETRY_DELAY: Duration = Duration::from_millis(500);
 const MAX_RESULTS_PER_PROVIDER: usize = 12;
+
+// The home page asks for several rows at once, and each row is one or two
+// calls to a source that takes 300 ms to 2 s to answer. Those answers barely
+// change: a short cache is the difference between a page that paints in a
+// second and one that takes four, and it also keeps us polite with the
+// sources (they are public, not ours).
+const SEARCH_CACHE_TTL: Duration = Duration::from_secs(600);
+const SEARCH_CACHE_MAX_ENTRIES: usize = 512;
+
+type SearchCacheEntry = (Instant, Vec<MediaItem>);
+
+// Process-wide, guarded by a plain Mutex: entries are cloned out, and the
+// lock is never held across an await.
+fn search_cache()
+    -> &'static Mutex<HashMap<String, SearchCacheEntry>>
+{
+    static CACHE: OnceLock<Mutex<HashMap<String, SearchCacheEntry>>> = OnceLock::new();
+    CACHE.get_or_init(|| Mutex::new(HashMap::new()))
+}
 
 // REST routes for searching the catalogue and fetching one item's details.
 pub fn router()
@@ -47,6 +68,17 @@ pub async fn search_catalogue(
 {
     let wants = |provider| only.is_none_or(|wanted| wanted == provider);
 
+    // One key per distinct question: two visitors asking for the same row
+    // share one upstream call.
+    let cache_key = format!("{query}|{only:?}|{popular}|{decade:?}");
+    if let Ok(cache) = search_cache().lock() {
+        if let Some((at, items)) = cache.get(&cache_key) {
+            if at.elapsed() < SEARCH_CACHE_TTL {
+                return items.clone();
+            }
+        }
+    }
+
     let (archive_res, peertube_res) = tokio::join!(
         async {
             if wants(ProviderId::Archive) { archive::search(client, query, popular, decade).await } else { Ok(Vec::new()) }
@@ -61,6 +93,16 @@ pub async fn search_catalogue(
         match result {
             Ok(found) => items.extend(found),
             Err(err) => log::warn!("media search failed for {provider:?}: {err}"),
+        }
+    }
+    // Stored only once the sources answered: a failure is never cached, so
+    // the next visitor gets a real retry.
+    if !items.is_empty() {
+        if let Ok(mut cache) = search_cache().lock() {
+            if cache.len() >= SEARCH_CACHE_MAX_ENTRIES {
+                cache.clear();
+            }
+            cache.insert(cache_key, (Instant::now(), items.clone()));
         }
     }
     items
@@ -97,7 +139,7 @@ impl ProviderId {
 }
 
 // A single search result, the same shape regardless of the source.
-#[derive(Serialize)]
+#[derive(Serialize, Clone)]
 pub struct MediaItem {
     pub(crate) provider: ProviderId,
     pub(crate) id: String,

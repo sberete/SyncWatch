@@ -80,7 +80,8 @@ async function handleLogout() {
 
     <nav v-if="token" class="nav">
       <router-link to="/" exact-active-class="active">{{ t('nav.home') }}</router-link>
-      <router-link to="/friends" active-class="active">{{ t('nav.friends') }}</router-link>
+      <!-- No "Amis" here: friends live in the account menu, which the profile
+           page also opens. One entry point, not two. -->
       <router-link to="/rooms" active-class="active">{{ t('nav.rooms') }}</router-link>
     </nav>
 
