@@ -46,6 +46,8 @@ Key features:
 > rate limit) and minus the Spanish locale: French and English only. The 42
 > submission, with its three languages and 14 points, stays on `main`.
 
+The code is under the MIT license (see [`LICENSE`](LICENSE)).
+
 See "Modules" below for the exact, verified state of every claimed
 module.
 
