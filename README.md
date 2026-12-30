@@ -158,6 +158,13 @@ device. To send it by email instead, replace the `log::info!` call in
 `src/auth/reset.rs` with an SMTP send: the single-use hashed token, its
 expiry and the rate limit are already in place around it.
 
+### Putting it online
+
+[`docs/deployment.md`](docs/deployment.md) is the runbook: a small VPS, a
+domain, the Docker stack behind Caddy, the production `.env`, the OAuth
+callbacks to update, the verification steps and how to get the backups off the
+server.
+
 ## Resources
 
 Classic references used while building this project (full annotated list
