@@ -227,9 +227,9 @@ pub(super) struct GuestUser {
 // and playback sync work unchanged - flagged `is_guest`, with no real email
 // and no usable password (password_hash NULL, like an OAuth account).
 pub async fn guest(
-    State(pool): State<PgPool>,
-    Extension(rate_limiter): Extension<LoginRateLimiter>,
     headers: HeaderMap,
+    Extension(rate_limiter): Extension<LoginRateLimiter>,
+    State(pool): State<PgPool>,
 )
     -> Result<(StatusCode, Json<GuestResponse>), ApiError>
 {
