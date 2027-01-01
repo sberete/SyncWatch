@@ -10,6 +10,13 @@
 export const BASE_URL = import.meta.env.DEV ? 'https://localhost:8080' : window.location.origin
 
 // Shared fetch helper: builds the request, parses JSON if present, throws on error.
+// `auth(token)` builds the header only when there is a token: an anonymous
+// visitor must not send "Bearer null" (the backend would treat the request
+// as an invalid session instead of an anonymous one).
+function auth(token) {
+  return token ? { Authorization: `Bearer ${token}` } : {}
+}
+
 async function request(path, options = {}) {
   const isFormData = options.body instanceof FormData
 
@@ -201,15 +208,13 @@ export function searchMedia(token, query, provider = null, options = {}) {
   if (options.sort) params.set('sort', options.sort)
   if (options.decade) params.set('decade', String(options.decade))
 
-  return request(`/media/search?${params}`, {
-    headers: { Authorization: `Bearer ${token}` },
-  })
+  return request(`/media/search?${params}`, { headers: auth(token) })
 }
 
 // Fetches full details (streams, title, etc.) for one media item.
 export function getMediaDetails(token, provider, id) {
   return request(`/media/${provider}/${encodeURIComponent(id)}`, {
-    headers: { Authorization: `Bearer ${token}` },
+    headers: auth(token),
   })
 }
 

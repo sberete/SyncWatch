@@ -83,7 +83,10 @@ const rows = computed(() => [CATALOGUE_ROW, ...ROWS].map((row) => ({ ...row, tit
 </script>
 
 <template>
-  <main v-if="token">
+  <!-- Same page for everyone: the catalogue is the point of the site and
+       must be browsable without an account. Only the parts that need a
+       profile (recommendations, watch history) stay behind a sign-in. -->
+  <main>
     <HeroBanner
       :provider="featured.provider"
       :id="featured.id"
@@ -92,7 +95,7 @@ const rows = computed(() => [CATALOGUE_ROW, ...ROWS].map((row) => ({ ...row, tit
       :tagline="featured.tagline"
     />
     <BotWidget />
-    <RecommendedRow />
+    <RecommendedRow v-if="token" />
     <MediaRow
       v-for="row in rows"
       :key="row.key"
