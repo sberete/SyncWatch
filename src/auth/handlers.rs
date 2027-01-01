@@ -235,14 +235,18 @@ pub async fn guest(
 
     // No 0/O/1/I: the name is read aloud and typed by hand.
     const ALPHABET: &[u8] = b"ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-    let mut rng = rand::thread_rng();
-    let suffix: String = (0..6)
-        .map(|_| ALPHABET[rng.gen_range(0..ALPHABET.len())] as char)
-        .collect();
-    let username = format!("Invité-{suffix}");
-    // The email column is NOT NULL UNIQUE and is what the site uses to
-    // contact an account: guests get a reserved, undeliverable address.
-    let email = format!("guest-{suffix}@guest.syncwatch.local");
+    // The generator is scoped on purpose: ThreadRng is not Send, and holding
+    // it across the INSERT's await would make this handler's future non-Send
+    // (axum then refuses to use it as a route handler).
+    let (username, email) = {
+        let mut rng = rand::thread_rng();
+        let suffix: String = (0..6)
+            .map(|_| ALPHABET[rng.gen_range(0..ALPHABET.len())] as char)
+            .collect();
+        // The email column is NOT NULL UNIQUE and is what the site uses to
+        // contact an account: guests get a reserved, undeliverable address.
+        (format!("Invité-{suffix}"), format!("guest-{suffix}@guest.syncwatch.local"))
+    };
 
     let row: (i64,) = sqlx::query_as(
         "INSERT INTO users (username, email, password_hash, is_guest)
