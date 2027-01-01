@@ -109,32 +109,6 @@ const rows = computed(() => [CATALOGUE_ROW, ...ROWS].map((row) => ({ ...row, tit
     />
   </main>
 
-  <main v-else class="landing">
-    <div class="landing-bg" aria-hidden="true"></div>
-    <div class="landing-content">
-      <h1>{{ t('home.landing.titleLine1') }}<br />{{ t('home.landing.titleLine2') }}</h1>
-      <p class="lead">{{ t('home.landing.lead') }}</p>
-      <div class="cta">
-        <router-link to="/signup" class="btn btn-primary btn-lg">{{ t('home.landing.createAccount') }}</router-link>
-        <router-link to="/login" class="btn btn-ghost btn-lg">{{ t('home.landing.haveAccount') }}</router-link>
-      </div>
-
-      <ul class="features">
-        <li>
-          <strong>{{ t('home.landing.features.legal.title') }}</strong>
-          <span>{{ t('home.landing.features.legal.desc') }}</span>
-        </li>
-        <li>
-          <strong>{{ t('home.landing.features.friends.title') }}</strong>
-          <span>{{ t('home.landing.features.friends.desc') }}</span>
-        </li>
-        <li>
-          <strong>{{ t('home.landing.features.hosting.title') }}</strong>
-          <span>{{ t('home.landing.features.hosting.desc') }}</span>
-        </li>
-      </ul>
-    </div>
-  </main>
 </template>
 
 <style scoped>
