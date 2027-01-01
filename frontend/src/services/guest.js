@@ -27,6 +27,7 @@ export function useGuest() {
       const res = await fetch(`${BASE_URL}/api/auth/guest`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        body: '{}',
       })
       if (!res.ok) throw new Error('guest session unavailable')
       const body = await res.json()

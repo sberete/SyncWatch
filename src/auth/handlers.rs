@@ -230,6 +230,9 @@ pub async fn guest(
     headers: HeaderMap,
     Extension(rate_limiter): Extension<LoginRateLimiter>,
     State(pool): State<PgPool>,
+    // No input: the body is accepted (and ignored) because axum requires
+    // the last extractor to be a body extractor on this route shape.
+    _body: Json<serde_json::Value>,
 )
     -> Result<(StatusCode, Json<GuestResponse>), ApiError>
 {
