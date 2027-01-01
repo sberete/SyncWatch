@@ -131,8 +131,9 @@ pub struct ProgressPayload {
 
 #[derive(Serialize)]
 pub struct ProgressResponse {
-    position_seconds: Option<i64>,
-    duration_seconds: Option<i64>,
+    // INT columns, hence i32: decoding an int4 into i64 fails at runtime.
+    position_seconds: Option<i32>,
+    duration_seconds: Option<i32>,
 }
 
 // "Reprendre ou j'en etais": the saved position for one video, for the
@@ -145,7 +146,7 @@ pub async fn get_progress(
 )
     -> Result<Json<ProgressResponse>, ApiError>
 {
-    let row: Option<(i64, Option<i64>)> = sqlx::query_as(
+    let row: Option<(i32, Option<i32>)> = sqlx::query_as(
         "SELECT position_seconds, duration_seconds FROM playback_progress
          WHERE user_id = $1 AND provider = $2 AND media_id = $3",
     )
