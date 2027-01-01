@@ -91,10 +91,20 @@ pub async fn list(auth: AuthUser, State(pool): State<PgPool>)
     // --- Collaborative filtering: who else watched at least one of my
     // videos, and what proportion of my history that represents (= how much
     // their taste overlaps with mine).
+    // "Neighbours" are FRIENDS, not just anyone else on the site: the list
+    // is presented to the user as "watched by X friends", so counting every
+    // account here would show a brand-new account recommendations from
+    // strangers and claim they came from friends. Accepted friendships only,
+    // in both directions (the table stores one row per pair).
     let neighbors: Vec<(i64, i64)> = sqlx::query_as(
         "SELECT wh.user_id, COUNT(*) AS overlap
          FROM watch_history wh
          WHERE wh.user_id <> $1
+           AND wh.user_id IN (
+             SELECT friend_id FROM friends WHERE user_id = $1 AND status = 'accepted'
+             UNION
+             SELECT user_id FROM friends WHERE friend_id = $1 AND status = 'accepted'
+           )
            AND EXISTS (
              SELECT 1 FROM UNNEST($2::text[], $3::text[]) AS mine(provider, media_id)
              WHERE mine.provider = wh.provider AND mine.media_id = wh.media_id
