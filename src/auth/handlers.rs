@@ -212,19 +212,6 @@ const MAX_GUESTS_PER_MINUTE: u32 = 30;
 #[derive(Deserialize)]
 pub struct GuestRequest {}
 
-#[derive(Serialize)]
-pub(super) struct GuestResponse {
-    token: String,
-    user: GuestUser,
-}
-
-#[derive(Serialize)]
-pub(super) struct GuestUser {
-    id: i64,
-    username: String,
-    is_guest: bool,
-}
-
 // Creates a throwaway guest account and opens a session on it: this is what
 // "watch without signing up" uses. The row is a normal user - rooms, chat
 // and playback sync work unchanged - flagged `is_guest`, with no real email
@@ -237,7 +224,7 @@ pub async fn guest(
     headers: HeaderMap,
     _payload: Json<GuestRequest>,
 )
-    -> Result<(StatusCode, Json<GuestResponse>), ApiError>
+    -> Result<(StatusCode, Json<AuthResponse>), ApiError>
 {
     let key = format!("guest:{}", client_ip(&headers));
     if !rate_limiter.allow_up_to(&key, MAX_GUESTS_PER_MINUTE) {
@@ -276,11 +263,5 @@ pub async fn guest(
         .await
         .map_err(|_| ApiError::Internal)?;
 
-    Ok((
-        StatusCode::CREATED,
-        Json(GuestResponse {
-            token,
-            user: GuestUser { id: row.0, username, is_guest: true },
-        }),
-    ))
+    Ok((StatusCode::CREATED, Json(AuthResponse { token })))
 }
