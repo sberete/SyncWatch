@@ -1,11 +1,11 @@
 <script setup>
 // Solo playback page: loads one media item's details and streams it,
 // independent of any room.
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import VideoPlayer from '../components/VideoPlayer.vue'
-import { getMediaDetails } from '../services/api'
+import { getMediaDetails, getProgress, saveProgress } from '../services/api'
 import { useAuth } from '../services/auth'
 import { PROVIDER_LABELS, formatDuration, htmlToText } from '../services/format'
 
@@ -21,6 +21,69 @@ const expanded = ref(false)
 
 const description = computed(() => htmlToText(media.value?.description))
 
+// --- Resume where you left off -------------------------------------------
+// Only a real account has a progress to resume: a guest session is
+// throwaway, so guests get an invitation to sign up instead.
+const videoEl = ref(null)
+const resumeAt = ref(0)
+const resumeNotice = ref(false)
+let lastSaved = 0
+
+// Below this, restarting from the beginning is what people expect (a few
+// seconds in is not "where I left off"); past 95%, the film is over and
+// starting again is better than landing on the credits.
+const RESUME_MIN_SECONDS = 30
+const RESUME_MAX_RATIO = 0.95
+const SAVE_EVERY_SECONDS = 10
+
+function onVideoReady(el) {
+  videoEl.value = el
+  if (!el) return
+  el.addEventListener('loadedmetadata', applyResume)
+  el.addEventListener('timeupdate', maybeSave)
+  el.addEventListener('pause', saveNow)
+  window.addEventListener('beforeunload', saveNow)
+}
+
+function applyResume() {
+  const el = videoEl.value
+  if (!el || !resumeAt.value) return
+  const duration = el.duration || 0
+  const wanted = resumeAt.value
+  if (wanted < RESUME_MIN_SECONDS) return
+  if (duration && wanted > duration * RESUME_MAX_RATIO) return
+  el.currentTime = wanted
+  resumeNotice.value = true
+}
+
+// Throttled save: timeupdate fires ~4 times a second, we keep one write
+// every 10 seconds of playback.
+function maybeSave() {
+  const el = videoEl.value
+  if (!el || !token.value) return
+  if (Math.abs(el.currentTime - lastSaved) < SAVE_EVERY_SECONDS) return
+  lastSaved = el.currentTime
+  persist(el.currentTime, el.duration)
+}
+
+function saveNow() {
+  const el = videoEl.value
+  if (!el || !token.value || !el.currentTime) return
+  persist(el.currentTime, el.duration)
+}
+
+function persist(position, duration) {
+  const provider = route.params.provider
+  const id = route.params.id
+  // Fire and forget: losing one position update must never disturb playback.
+  saveProgress(token.value, provider, id, position, duration).catch(() => {})
+}
+
+onBeforeUnmount(() => {
+  saveNow()
+  window.removeEventListener('beforeunload', saveNow)
+})
+
 // Loads the media item's details whenever the route's provider/id changes.
 watch(
   () => [route.params.provider, route.params.id],
@@ -31,6 +94,16 @@ watch(
     expanded.value = false
     try {
       media.value = await getMediaDetails(token.value, provider, id)
+      resumeAt.value = 0
+      resumeNotice.value = false
+      if (token.value) {
+        try {
+          const saved = await getProgress(token.value, provider, id)
+          resumeAt.value = saved?.position_seconds || 0
+        } catch {
+          resumeAt.value = 0
+        }
+      }
       currentStream.value = media.value.streams[0]
       document.title = `${media.value.title} · SyncWatch`
     } catch (err) {
@@ -57,8 +130,15 @@ watch(
         :src="currentStream.url"
         :kind="currentStream.kind"
         :poster="media.backdrop || media.thumbnail"
+        @video-ready="onVideoReady"
       />
     </div>
+
+    <p v-if="resumeNotice" class="resume-notice">{{ t('watch.resumed') }}</p>
+    <p v-else-if="!token" class="resume-notice">
+      {{ t('watch.guestHint') }}
+      <router-link :to="{ path: '/signup', query: { redirect: route.fullPath } }">{{ t('watch.guestCta') }}</router-link>
+    </p>
 
     <section v-if="media" class="info">
       <div class="info-head">
@@ -135,6 +215,16 @@ watch(
 
 .info {
   margin-top: 1.5rem;
+}
+
+.resume-notice {
+  margin: 0.75rem 0 0;
+  font-size: 0.9rem;
+  color: var(--text-muted, #a8a29a);
+}
+
+.resume-notice a {
+  color: var(--accent, #d9a441);
 }
 
 .info-head {

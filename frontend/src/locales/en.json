@@ -12,7 +12,8 @@
     "logout": "Log out",
     "login": "Log in",
     "signup": "Sign up",
-    "languageSwitcher": "Change language"
+    "languageSwitcher": "Change language",
+    "guestBadge": "Guest"
   },
   "auth": {
     "forgot": {
@@ -148,7 +149,10 @@
     "backHome": "Back to home",
     "qualityAria": "Quality",
     "showMore": "Show more",
-    "showLess": "Show less"
+    "showLess": "Show less",
+    "resumed": "Resumed where you left off.",
+    "guestHint": "Sign in to pick up where you left off later.",
+    "guestCta": "Create an account"
   },
   "rooms": {
     "title": "Rooms",

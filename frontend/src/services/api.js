@@ -213,6 +213,26 @@ export function getMediaDetails(token, provider, id) {
   })
 }
 
+// Saved playback position for one video ("reprendre ou j'en etais").
+export function getProgress(token, provider, id) {
+  return request(`/media/${provider}/${encodeURIComponent(id)}/progress`, {
+    headers: { Authorization: `Bearer ${token}` },
+  })
+}
+
+// Stores the current playback position (called every few seconds while
+// playing, on pause, and on leaving the page).
+export function saveProgress(token, provider, id, positionSeconds, durationSeconds) {
+  return request(`/media/${provider}/${encodeURIComponent(id)}/progress`, {
+    method: 'PUT',
+    headers: { Authorization: `Bearer ${token}` },
+    body: JSON.stringify({
+      position_seconds: Math.round(positionSeconds),
+      duration_seconds: durationSeconds ? Math.round(durationSeconds) : null,
+    }),
+  })
+}
+
 // Creates a new watch-party room.
 export function createRoom(token, name) {
   return request('/rooms', {

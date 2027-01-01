@@ -12,7 +12,8 @@
     "logout": "Se déconnecter",
     "login": "Connexion",
     "signup": "S'inscrire",
-    "languageSwitcher": "Changer de langue"
+    "languageSwitcher": "Changer de langue",
+    "guestBadge": "Invité"
   },
   "auth": {
     "forgot": {
@@ -148,7 +149,10 @@
     "backHome": "Retour à l'accueil",
     "qualityAria": "Qualité",
     "showMore": "Voir plus",
-    "showLess": "Voir moins"
+    "showLess": "Voir moins",
+    "resumed": "Reprise là où vous vous étiez arrêté.",
+    "guestHint": "Connectez-vous pour reprendre la lecture plus tard.",
+    "guestCta": "Créer un compte"
   },
   "rooms": {
     "title": "Salles",

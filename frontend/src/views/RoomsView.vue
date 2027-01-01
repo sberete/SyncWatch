@@ -5,11 +5,11 @@ import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { createRoom } from '../services/api'
-import { useAuth } from '../services/auth'
+import { useViewer } from '../services/guest'
 
 const { t } = useI18n()
 const router = useRouter()
-const { token } = useAuth()
+const { viewerToken } = useViewer()
 
 const name = ref('')
 const joinId = ref('')
@@ -21,7 +21,7 @@ async function handleCreate() {
   error.value = ''
   creating.value = true
   try {
-    const room = await createRoom(token.value, name.value)
+    const room = await createRoom(viewerToken.value, name.value)
     router.push(`/room/${room.code}`)
   } catch (err) {
     error.value = err.message

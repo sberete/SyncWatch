@@ -8,6 +8,8 @@ use axum::{Extension, Json};
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 
+use rand::Rng;
+
 use super::rate_limit::LoginRateLimiter;
 use super::{password, session};
 use crate::errors::ApiError;
@@ -200,4 +202,79 @@ pub(crate) fn client_ip(headers: &HeaderMap)
         .and_then(|v| v.to_str().ok())
         .unwrap_or("unknown")
         .to_string()
+}
+
+// One guest session per visitor, not per page: the limit is generous enough
+// for a classroom or a shared IP, tight enough that a bot can't flood the
+// users table.
+const MAX_GUESTS_PER_MINUTE: u32 = 30;
+
+#[derive(Serialize)]
+pub(super) struct GuestResponse {
+    token: String,
+    user: GuestUser,
+}
+
+#[derive(Serialize)]
+pub(super) struct GuestUser {
+    id: i64,
+    username: String,
+    is_guest: bool,
+}
+
+// Creates a throwaway guest account and opens a session on it: this is what
+// "watch without signing up" uses. The row is a normal user - rooms, chat
+// and playback sync work unchanged - flagged `is_guest`, with no real email
+// and no usable password (password_hash NULL, like an OAuth account).
+pub async fn guest(
+    State(pool): State<PgPool>,
+    Extension(rate_limiter): Extension<LoginRateLimiter>,
+    headers: HeaderMap,
+)
+    -> Result<(StatusCode, Json<GuestResponse>), ApiError>
+{
+    let key = format!("guest:{}", client_ip(&headers));
+    if !rate_limiter.allow_up_to(&key, MAX_GUESTS_PER_MINUTE) {
+        return Err(ApiError::TooManyRequests(
+            "too many guest sessions, try again later".into(),
+        ));
+    }
+
+    // No 0/O/1/I: the name is read aloud and typed by hand.
+    const ALPHABET: &[u8] = b"ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    let mut rng = rand::thread_rng();
+    let suffix: String = (0..6)
+        .map(|_| ALPHABET[rng.gen_range(0..ALPHABET.len())] as char)
+        .collect();
+    let username = format!("Invité-{suffix}");
+    // The email column is NOT NULL UNIQUE and is what the site uses to
+    // contact an account: guests get a reserved, undeliverable address.
+    let email = format!("guest-{suffix}@guest.syncwatch.local");
+
+    let row: (i64,) = sqlx::query_as(
+        "INSERT INTO users (username, email, password_hash, is_guest)
+         VALUES ($1, $2, NULL, true) RETURNING id",
+    )
+    .bind(&username)
+    .bind(&email)
+    .fetch_one(&pool)
+    .await
+    .map_err(|err| match &err {
+        sqlx::Error::Database(db_err) if db_err.is_unique_violation() => {
+            ApiError::Conflict("guest name collision, retry".into())
+        }
+        _ => ApiError::Internal,
+    })?;
+
+    let token = session::create_session(&pool, row.0)
+        .await
+        .map_err(|_| ApiError::Internal)?;
+
+    Ok((
+        StatusCode::CREATED,
+        Json(GuestResponse {
+            token,
+            user: GuestUser { id: row.0, username, is_guest: true },
+        }),
+    ))
 }

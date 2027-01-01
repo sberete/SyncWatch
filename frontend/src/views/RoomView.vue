@@ -6,9 +6,10 @@ import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import BotWidget from '../components/BotWidget.vue'
 import VideoPlayer from '../components/VideoPlayer.vue'
-import { BASE_URL, getMediaDetails, getRoom, listRoomMessages, searchMedia } from '../services/api'
+import { BASE_URL, getMe, getMediaDetails, getRoom, listRoomMessages, searchMedia } from '../services/api'
 import { useAuth } from '../services/auth'
 import { useCurrentUser } from '../services/currentUser'
+import { useViewer } from '../services/guest'
 import { PROVIDER_LABELS, avatarSrc } from '../services/format'
 import { createPlaybackSync } from '../services/playbackSync'
 import { createRoomSocket } from '../services/roomSocket'
@@ -18,11 +19,16 @@ const route = useRoute()
 const router = useRouter()
 const { token } = useAuth()
 const { user, load: loadUser } = useCurrentUser()
+// An anonymous visitor joins with a guest session: the room, the member
+// list and the chat all key on a user id, so there has to be one.
+const { viewerToken, isGuest } = useViewer()
+// Who we are in this room: the signed-in profile, or the guest profile.
+const self = ref(user.value)
 
 // 6-digit code (string, never converted to Number: a leading zero like
 // "012345" would get truncated by Number()).
 const roomCode = computed(() => String(route.params.code))
-const socket = createRoomSocket(token.value, user)
+const socket = createRoomSocket(viewerToken.value, self)
 const { connected, room, members, media, messages, error } = socket
 
 const history = ref([])
@@ -32,7 +38,7 @@ const copied = ref(false)
 const checking = ref(true)
 const notFound = ref(false)
 
-const isOwner = computed(() => room.value && user.value && room.value.owner_id === user.value.id)
+const isOwner = computed(() => room.value && self.value && room.value.owner_id === self.value.id)
 
 // --- Video: loading details + sync ---
 const mediaDetails = ref(null)
@@ -55,7 +61,7 @@ watch(
     mediaError.value = ''
     if (!m) return
     try {
-      mediaDetails.value = await getMediaDetails(token.value, m.provider, m.id)
+      mediaDetails.value = await getMediaDetails(viewerToken.value, m.provider, m.id)
     } catch (err) {
       mediaError.value = err.message
     }
@@ -85,7 +91,7 @@ async function handlePickerSearch() {
   if (!q) return
   pickerSearching.value = true
   try {
-    pickerResults.value = await searchMedia(token.value, q)
+    pickerResults.value = await searchMedia(viewerToken.value, q)
   } catch {
     pickerResults.value = []
   } finally {
@@ -129,14 +135,23 @@ function scrollToBottom() {
 watch(() => allMessages.value.length, scrollToBottom)
 
 onMounted(async () => {
-  if (!user.value) await loadUser()
+  if (user.value) {
+    self.value = user.value
+  } else if (viewerToken.value) {
+    // Guest: fetch the throwaway profile so the member list shows us too.
+    try {
+      self.value = await getMe(viewerToken.value)
+    } catch {
+      self.value = null
+    }
+  }
 
   // Check that the room actually exists BEFORE showing anything about it:
   // without this, a non-existent room would still display the whole frame
   // (chat, composer...) with just an error message buried inside, as if
   // we had almost managed to enter it.
   try {
-    await getRoom(token.value, roomCode.value)
+    await getRoom(viewerToken.value, roomCode.value)
   } catch {
     notFound.value = true
     checking.value = false
@@ -157,7 +172,7 @@ const stopWatchRoom = watch(room, async (current) => {
   if (!current) return
   stopWatchRoom()
   try {
-    const recent = await listRoomMessages(token.value, roomCode.value)
+    const recent = await listRoomMessages(viewerToken.value, roomCode.value)
     history.value = recent.reverse()
   } catch {
     // History is secondary: if it fails, live chat still works.

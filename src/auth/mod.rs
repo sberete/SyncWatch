@@ -15,7 +15,7 @@ use axum::routing::{get, post};
 use axum::Router;
 use sqlx::PgPool;
 
-pub use extractor::AuthUser;
+pub use extractor::{AuthUser, OptionalUser};
 pub(crate) use handlers::client_ip;
 pub use oauth::OAuthConfig;
 pub use rate_limit::LoginRateLimiter;
@@ -28,6 +28,7 @@ pub fn router()
     Router::new()
         .route("/signup", post(handlers::signup))
         .route("/login", post(handlers::login))
+        .route("/guest", post(handlers::guest))
         .route("/logout", post(handlers::logout))
         .route("/forgot-password", post(reset::forgot_password))
         .route("/reset-password", post(reset::reset_password))

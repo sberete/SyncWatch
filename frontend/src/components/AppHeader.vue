@@ -6,6 +6,7 @@ import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { BASE_URL, logout as apiLogout } from '../services/api'
 import { useAuth } from '../services/auth'
+import { useGuest } from '../services/guest'
 import { useCurrentUser } from '../services/currentUser'
 import { avatarSrc } from '../services/format'
 import LocaleSwitcher from './LocaleSwitcher.vue'
@@ -15,6 +16,7 @@ const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const { token, clearToken } = useAuth()
+const { guestToken } = useGuest()
 const { user, load: loadUser } = useCurrentUser()
 
 const query = ref(route.query.q || '')
@@ -112,6 +114,10 @@ async function handleLogout() {
     </div>
 
     <template v-else>
+      <!-- A guest is browsing with a throwaway session: the header still
+           invites them to sign in, and says so rather than pretending
+           they are anonymous. -->
+      <span v-if="guestToken" class="guest-badge">{{ t('nav.guestBadge') }}</span>
       <router-link to="/login" class="btn btn-ghost btn-sm">{{ t('nav.login') }}</router-link>
       <router-link to="/signup" class="btn btn-primary btn-sm">{{ t('nav.signup') }}</router-link>
     </template>
@@ -215,6 +221,16 @@ async function handleLogout() {
 .search input:focus {
   outline: none;
   border-color: var(--accent);
+}
+
+.guest-badge {
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted, #a8a29a);
+  border: 1px solid var(--border, #3a332a);
+  border-radius: 999px;
+  padding: 0.2rem 0.6rem;
 }
 
 .account {

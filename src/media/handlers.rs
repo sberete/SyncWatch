@@ -5,11 +5,11 @@
 
 use axum::extract::{Path, Query, State};
 use axum::{Extension, Json};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 
 use super::{archive, peertube, MediaClient, MediaDetails, MediaItem, ProviderId};
-use crate::auth::AuthUser;
+use crate::auth::{AuthUser, OptionalUser};
 use crate::errors::ApiError;
 
 const MAX_QUERY_LEN: usize = 100;
@@ -27,13 +27,14 @@ pub struct SearchParams {
     decade: Option<u16>,
 }
 
-// Every route requires being logged in: otherwise anyone could use our
-// server as a free relay to the underlying sources.
+// Search and details are public: an anonymous visitor must be able to
+// browse and watch. They stay cheap on our side (one upstream call, cached
+// for search), so opening them does not turn the server into a free relay.
 //
 // Queries both providers in parallel. A source that's down doesn't fail
 // the whole search: it's logged and the other results are kept
 // (equivalent to Movix's Promise.allSettled).
-pub async fn search(_auth: AuthUser, Extension(client): Extension<MediaClient>, Query(params): Query<SearchParams>)
+pub async fn search(_auth: OptionalUser, Extension(client): Extension<MediaClient>, Query(params): Query<SearchParams>)
     -> Result<Json<Vec<MediaItem>>, ApiError>
 {
     let popular = params.sort.as_deref() == Some("popular");
@@ -58,7 +59,7 @@ pub async fn search(_auth: AuthUser, Extension(client): Extension<MediaClient>, 
 // Fetches one item's full details (description, backdrop, playable
 // streams) after validating the id's format, and logs it as watched.
 pub async fn details(
-    auth: AuthUser,
+    auth: OptionalUser,
     Extension(client): Extension<MediaClient>,
     State(pool): State<PgPool>,
     Path((provider, id)): Path<(ProviderId, String)>,
@@ -93,7 +94,11 @@ pub async fn details(
     // it again whenever the room's video changes), so a single line covers
     // both solo and in-room watching. Best-effort, must never fail the
     // video display itself.
-    log_watch(&pool, auth.user_id, provider, &id, &details.item).await;
+    // Guests have no history worth keeping (the account is disposable and
+    // the row would be purged with it): only real accounts are logged.
+    if let Some(user_id) = auth.user_id {
+        log_watch(&pool, user_id, provider, &id, &details.item).await;
+    }
 
     Ok(Json(details))
 }
@@ -116,4 +121,94 @@ async fn log_watch(pool: &PgPool, user_id: i64, provider: ProviderId, id: &str, 
     {
         log::warn!("failed to log watch_history for user {user_id}: {err}");
     }
+}
+
+#[derive(Deserialize)]
+pub struct ProgressPayload {
+    position_seconds: i64,
+    duration_seconds: Option<i64>,
+}
+
+#[derive(Serialize)]
+pub struct ProgressResponse {
+    position_seconds: Option<i64>,
+    duration_seconds: Option<i64>,
+}
+
+// "Reprendre ou j'en etais": the saved position for one video, for the
+// signed-in account. Guests get an empty answer - they have no account to
+// resume on, and the frontend invites them to sign in instead.
+pub async fn get_progress(
+    auth: AuthUser,
+    State(pool): State<PgPool>,
+    Path((provider, id)): Path<(ProviderId, String)>,
+)
+    -> Result<Json<ProgressResponse>, ApiError>
+{
+    let row: Option<(i64, Option<i64>)> = sqlx::query_as(
+        "SELECT position_seconds, duration_seconds FROM playback_progress
+         WHERE user_id = $1 AND provider = $2 AND media_id = $3",
+    )
+    .bind(auth.user_id)
+    .bind(provider.as_str())
+    .bind(&id)
+    .fetch_optional(&pool)
+    .await
+    .map_err(|_| ApiError::Internal)?;
+
+    Ok(Json(match row {
+        Some((position_seconds, duration_seconds)) => ProgressResponse {
+            position_seconds: Some(position_seconds),
+            duration_seconds,
+        },
+        None => ProgressResponse { position_seconds: None, duration_seconds: None },
+    }))
+}
+
+// Saves the current playback position. Clamped server-side: a crafted
+// request must not be able to store a position that makes the next visit
+// jump past the end of the film.
+pub async fn put_progress(
+    auth: AuthUser,
+    State(pool): State<PgPool>,
+    Path((provider, id)): Path<(ProviderId, String)>,
+    Json(payload): Json<ProgressPayload>,
+)
+    -> Result<axum::http::StatusCode, ApiError>
+{
+    const MAX_POSITION: i64 = 24 * 3600;
+    let position = payload.position_seconds.clamp(0, MAX_POSITION);
+    let duration = payload.duration_seconds.map(|d| d.clamp(0, MAX_POSITION));
+
+    // A guest's progress dies with the guest account, so there is nothing
+    // to store: answer 204 (success, nothing kept) rather than an error the
+    // player would have to special-case.
+    let is_guest: Option<(bool,)> = sqlx::query_as("SELECT is_guest FROM users WHERE id = $1")
+        .bind(auth.user_id)
+        .fetch_optional(&pool)
+        .await
+        .map_err(|_| ApiError::Internal)?;
+    if is_guest.map(|(guest,)| guest).unwrap_or(true) {
+        return Ok(axum::http::StatusCode::NO_CONTENT);
+    }
+
+    sqlx::query(
+        "INSERT INTO playback_progress
+             (user_id, provider, media_id, position_seconds, duration_seconds, updated_at)
+         VALUES ($1, $2, $3, $4, $5, now())
+         ON CONFLICT (user_id, provider, media_id) DO UPDATE
+             SET position_seconds = EXCLUDED.position_seconds,
+                 duration_seconds = EXCLUDED.duration_seconds,
+                 updated_at = now()",
+    )
+    .bind(auth.user_id)
+    .bind(provider.as_str())
+    .bind(&id)
+    .bind(position)
+    .bind(duration)
+    .execute(&pool)
+    .await
+    .map_err(|_| ApiError::Internal)?;
+
+    Ok(axum::http::StatusCode::NO_CONTENT)
 }

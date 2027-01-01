@@ -51,6 +51,10 @@ pub fn router()
     Router::new()
         .route("/search", get(handlers::search))
         .route("/{provider}/{id}", get(handlers::details))
+        .route(
+            "/{provider}/{id}/progress",
+            get(handlers::get_progress).put(handlers::put_progress),
+        )
 }
 
 // The search itself, callable outside the HTTP handler: the bot needs it
