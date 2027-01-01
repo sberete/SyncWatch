@@ -209,6 +209,9 @@ pub(crate) fn client_ip(headers: &HeaderMap)
 // users table.
 const MAX_GUESTS_PER_MINUTE: u32 = 30;
 
+#[derive(Deserialize)]
+pub struct GuestRequest {}
+
 #[derive(Serialize)]
 pub(super) struct GuestResponse {
     token: String,
@@ -226,13 +229,13 @@ pub(super) struct GuestUser {
 // "watch without signing up" uses. The row is a normal user - rooms, chat
 // and playback sync work unchanged - flagged `is_guest`, with no real email
 // and no usable password (password_hash NULL, like an OAuth account).
+// Same argument shape as `signup` (State, Extension, headers, JSON body):
+// the request carries an empty `{}` and nothing is read from it.
 pub async fn guest(
-    headers: HeaderMap,
-    Extension(rate_limiter): Extension<LoginRateLimiter>,
     State(pool): State<PgPool>,
-    // No input: the body is accepted (and ignored) because axum requires
-    // the last extractor to be a body extractor on this route shape.
-    _body: Json<serde_json::Value>,
+    Extension(rate_limiter): Extension<LoginRateLimiter>,
+    headers: HeaderMap,
+    _payload: Json<GuestRequest>,
 )
     -> Result<(StatusCode, Json<GuestResponse>), ApiError>
 {
