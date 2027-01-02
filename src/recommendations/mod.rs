@@ -9,7 +9,10 @@ use axum::routing::get;
 use axum::Router;
 use sqlx::PgPool;
 
-// Single route: the personalized recommendation list for the caller.
+// Two routes: the personalized list for the caller, and the site-wide
+// trends used as a fallback when that list is empty (new account, no friends).
 pub fn router() -> Router<PgPool> {
-    Router::new().route("/", get(handlers::list))
+    Router::new()
+        .route("/", get(handlers::list))
+        .route("/trending", get(handlers::trending))
 }

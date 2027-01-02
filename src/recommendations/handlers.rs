@@ -239,3 +239,64 @@ pub async fn list(auth: AuthUser, State(pool): State<PgPool>)
 
     Ok(Json(scored))
 }
+
+#[derive(Serialize)]
+pub struct TrendingView {
+    provider: ProviderId,
+    id: String,
+    title: String,
+    year: Option<i32>,
+    thumbnail: Option<String>,
+    // Shown as the reason ("watched by N people"): the count is of distinct
+    // accounts, never of friends - the point of this row is that the user
+    // has no friends' signal to show.
+    watchers: i64,
+}
+
+// Site-wide fallback for the home page: what people actually watch here,
+// most watched first, minus what the caller has already seen. It exists
+// because a brand-new account with no friends gets an empty personalized
+// list, and an empty section reads as a broken site. Deliberately labelled
+// as trends, never as friends' activity.
+pub async fn trending(auth: AuthUser, State(pool): State<PgPool>)
+    -> Result<Json<Vec<TrendingView>>, ApiError>
+{
+    const MAX_TRENDING: i64 = 12;
+
+    let rows: Vec<(String, String, String, Option<i32>, Option<String>, i64)> = sqlx::query_as(
+        "SELECT wh.provider, wh.media_id, wh.title, wh.year, wh.thumbnail_url,
+                COUNT(DISTINCT wh.user_id) AS watchers
+         FROM watch_history wh
+         WHERE NOT EXISTS (
+           SELECT 1 FROM watch_history mine
+           WHERE mine.user_id = $1
+             AND mine.provider = wh.provider
+             AND mine.media_id = wh.media_id
+         )
+         GROUP BY wh.provider, wh.media_id, wh.title, wh.year, wh.thumbnail_url
+         ORDER BY watchers DESC, MAX(wh.watched_at) DESC
+         LIMIT $2",
+    )
+    .bind(auth.user_id)
+    .bind(MAX_TRENDING)
+    .fetch_all(&pool)
+    .await
+    .map_err(|_| ApiError::Internal)?;
+
+    Ok(Json(
+        rows.into_iter()
+            .map(|(provider, id, title, year, thumbnail, watchers)| TrendingView {
+                provider: if provider == ProviderId::Peertube.as_str() {
+                    ProviderId::Peertube
+                } else {
+                    ProviderId::Archive
+                },
+                id,
+                title,
+                year,
+                thumbnail,
+                watchers,
+            })
+            .collect(),
+    ))
+}

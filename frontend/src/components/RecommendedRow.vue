@@ -4,7 +4,7 @@
 import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import MediaCard from './MediaCard.vue'
-import { getRecommendations } from '../services/api'
+import { getRecommendations, getTrending } from '../services/api'
 import { useAuth } from '../services/auth'
 
 // Same layout as MediaRow (horizontal scroll), but the data source and
@@ -14,6 +14,11 @@ import { useAuth } from '../services/auth'
 const { t } = useI18n()
 const { token } = useAuth()
 const items = ref([])
+// 'personal' when the hybrid engine had something to say, 'trending' when it
+// fell back to what the whole site watches (new account, no friends). The
+// heading and the caption change with it: trends must never be dressed up
+// as friends' activity.
+const mode = ref('personal')
 const loading = ref(true)
 const track = ref(null)
 
@@ -21,6 +26,10 @@ const track = ref(null)
 onMounted(async () => {
   try {
     items.value = await getRecommendations(token.value)
+    if (items.value.length === 0) {
+      items.value = await getTrending(token.value)
+      if (items.value.length > 0) mode.value = 'trending'
+    }
   } catch {
     items.value = []
   } finally {
@@ -30,6 +39,9 @@ onMounted(async () => {
 
 // Builds the short "why this is recommended" caption for one item.
 function reason(item) {
+  if (mode.value === 'trending') {
+    return item.watchers > 0 ? t('recommendations.trendingReason', { count: item.watchers }, item.watchers) : ''
+  }
   if (item.co_watched_by > 0) return t('recommendations.coWatched', { count: item.co_watched_by }, item.co_watched_by)
   if (item.based_on_title) return t('recommendations.basedOn', { title: item.based_on_title })
   return ''
@@ -47,7 +59,7 @@ function scroll(direction) {
        of showing an empty state on the home page. -->
   <section v-if="loading || items.length > 0" class="row">
     <div class="row-head">
-      <h2>{{ t('recommendations.title') }}</h2>
+      <h2>{{ mode === 'trending' ? t('recommendations.trending') : t('recommendations.title') }}</h2>
     </div>
 
     <div class="row-body">

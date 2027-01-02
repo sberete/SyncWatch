@@ -123,7 +123,9 @@
   "recommendations": {
     "title": "Recommended for you",
     "basedOn": "Because you watched \"{title}\"",
-    "coWatched": "Watched by {count} of your friends | Watched by {count} of your friends"
+    "coWatched": "Watched by {count} of your friends | Watched by {count} of your friends",
+    "trending": "Trending on SyncWatch",
+    "trendingReason": "Watched by {count} person | Watched by {count} people"
   },
   "search": {
     "title": "Search",

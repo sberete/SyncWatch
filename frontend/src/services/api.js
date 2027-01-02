@@ -320,3 +320,11 @@ export function getRecommendations(token) {
     headers: { Authorization: `Bearer ${token}` },
   })
 }
+
+// Site-wide trends: the fallback row for an account whose personalized list
+// is empty (new account, no friends yet).
+export function getTrending(token) {
+  return request('/recommendations/trending', {
+    headers: { Authorization: `Bearer ${token}` },
+  })
+}

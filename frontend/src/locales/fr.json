@@ -123,7 +123,9 @@
   "recommendations": {
     "title": "Recommandé pour vous",
     "basedOn": "Parce que vous avez regardé « {title} »",
-    "coWatched": "Vu par {count} ami | Vu par {count} amis"
+    "coWatched": "Vu par {count} ami | Vu par {count} amis",
+    "trending": "Tendances du site",
+    "trendingReason": "Regardé par {count} personne | Regardé par {count} personnes"
   },
   "search": {
     "title": "Recherche",
