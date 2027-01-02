@@ -80,7 +80,10 @@ async function handleLogout() {
       <span>SyncWatch</span>
     </router-link>
 
-    <nav v-if="token" class="nav">
+    <!-- Guests get the same navigation: they have a session (a throwaway
+         account) and the rooms page works for them, so hiding "Salles"
+         made them look like second-class visitors. -->
+    <nav v-if="token || guestToken" class="nav">
       <router-link to="/" exact-active-class="active">{{ t('nav.home') }}</router-link>
       <!-- No "Amis" here: friends live in the account menu, which the profile
            page also opens. One entry point, not two. -->
@@ -91,7 +94,7 @@ async function handleLogout() {
 
     <LocaleSwitcher />
 
-    <form v-if="token" class="search" role="search" @submit.prevent="handleSearch">
+    <form v-if="token || guestToken" class="search" role="search" @submit.prevent="handleSearch">
       <svg viewBox="0 0 24 24" aria-hidden="true">
         <circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2" />
         <path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
